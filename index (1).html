@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html>
+<head>
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Employee Joining & Training</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f7f7; color: #24343a; font-family: Arial, sans-serif; }
+    header { background: #45818e; color: #fff; padding: 12px 22px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+    header h2 { margin: 0; font-size: 20px; }
+    main { max-width: 1440px; margin: 16px auto; padding: 0 16px 30px; }
+    .card { background: #fff; border-radius: 13px; padding: 22px; margin-bottom: 16px; box-shadow: 0 3px 14px #173b4512; }
+    h3 { margin: 0 0 6px; color: #2f6672; }
+    .sub { color: #66777b; font-size: 13px; margin: 0 0 10px; }
+    label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
+    .req::after { content: ' *'; color: #c0392b; }
+    input, textarea, select { width: 100%; padding: 11px; border: 1px solid #ccd8da; border-radius: 7px; font-size: 15px; background: #fff; font-family: inherit; }
+    input[readonly] { background: #f1f5f5; color: #4b5d62; }
+    textarea { min-height: 72px; resize: vertical; }
+    .invalid { border-color: #d9534f !important; background: #fff6f6; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+    .full { grid-column: 1 / -1; }
+    button { border: 0; border-radius: 7px; padding: 11px 18px; background: #45818e; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+    .secondary { background: #66777b; }
+    .ghost { background: transparent; color: #45818e; border: 1px solid #45818e; }
+    .danger { background: transparent; color: #c0392b; padding: 4px 8px; font-size: 13px; }
+    .hidden { display: none !important; }
+    .message { margin-top: 10px; font-size: 14px; white-space: pre-line; }
+    .message.err { color: #b0322a; }
+    .message.ok { color: #23804f; }
+    .notice { background: #fff6e0; border: 1px solid #f0d58c; padding: 12px 14px; border-radius: 9px; font-size: 14px; }
+
+    /* stepper */
+    .steps { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .steps button { flex: 0 0 auto; background: #e9f1f2; color: #5d7176; font-size: 12px; padding: 8px 10px; border-radius: 20px; }
+    .steps button.done { background: #d4ecdf; color: #22744a; }
+    .steps button.active { background: #45818e; color: #fff; }
+    .steps button:disabled { opacity: .45; cursor: not-allowed; }
+    .navbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .navbar .spacer { flex: 1; }
+    .saved { font-size: 12px; color: #7c8b8f; }
+
+    /* tick boxes */
+    .ticks { display: flex; gap: 10px; flex-wrap: wrap; }
+    .tick { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 14px; border: 1px solid #ccd8da; border-radius: 8px; cursor: pointer; font-weight: 500; }
+    .tick input { width: 18px; height: 18px; margin: 0; accent-color: #45818e; }
+    .tick:has(input:checked) { border-color: #45818e; background: #eaf4f5; }
+    .ticks.invalid { border: 1px solid #d9534f; border-radius: 8px; padding: 6px; background: #fff6f6; }
+
+    /* tables */
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e3eaeb; padding: 8px 6px; text-align: left; vertical-align: middle; }
+    th { background: #eef5f6; font-size: 13px; color: #3f5a60; }
+    td input { padding: 8px; font-size: 14px; }
+    .table-wrap { overflow-x: auto; }
+
+    /* uploads */
+    .upload { border: 1px solid #e1e8e9; border-radius: 10px; padding: 13px 14px; margin: 10px 0; }
+    .upload-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .upload-head b { font-size: 15px; }
+    .hint { font-size: 12px; color: #7c8b8f; }
+    .filebtn { position: relative; overflow: hidden; display: inline-block; }
+    .filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .files { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+    .files li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px dashed #e6ecec; }
+    .files a { color: #2f6672; word-break: break-all; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+    .b-ok { background: #d4ecdf; color: #1f6e45; }
+    .b-no { background: #fbe2e0; color: #a3342b; }
+    .b-opt { background: #eceff0; color: #66777b; }
+    .b-off { background: #fff1d4; color: #8a6210; }
+
+    .photo-rules { background: #f3f8f9; border: 1px solid #d7e6e8; border-radius: 9px; padding: 10px 12px; margin-top: 10px; font-size: 13px; display: flex; gap: 14px; align-items: flex-start; }
+    .photo-rules ul { margin: 4px 0 0; padding-left: 18px; }
+    .photo-sample { width: 70px; height: 90px; border: 2px dashed #9fbcc1; border-radius: 6px; display: grid; place-items: center; font-size: 30px; color: #9fbcc1; flex: 0 0 auto; background: #fff; }
+    .photo-prev { width: 70px; height: 90px; object-fit: cover; border-radius: 6px; border: 2px solid #45818e; flex: 0 0 auto; }
+    .rev-note { font-size: 12.5px; color: #8a3b10; background: #fff3e6; border-radius: 6px; padding: 6px 9px; margin-top: 6px; }
+
+    /* ---- full-screen form layout ---- */
+    .step h3 { font-size: 18px; margin-bottom: 4px; }
+    .formnav { position: sticky; bottom: 0; z-index: 6; margin-bottom: 0; padding: 12px 18px; box-shadow: 0 -4px 16px #173b4514; }
+    @media (min-width: 1000px) {
+      #formSection:not(.hidden) { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+      #formSection > .stepcard { grid-column: 1; grid-row: 1 / span 30; position: sticky; top: 12px; padding: 14px 10px; }
+      #formSection > :not(.stepcard) { grid-column: 2; }
+      .steps { flex-direction: column; overflow: visible; gap: 4px; }
+      .steps button { text-align: left; border-radius: 9px; padding: 10px 12px; font-size: 13.5px; width: 100%; }
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid .full { grid-column: 1 / -1; }
+      .step { min-height: calc(100vh - 190px); }
+    }
+    @media (min-width: 1000px) and (max-height: 760px) { .step { min-height: 0; } }
+    @media (min-width: 1100px) {
+      #uploadList, #resubmitList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+      #uploadList .upload, #resubmitList .upload { margin: 0; }
+    }
+
+    /* office emails */
+    .oe-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .oe-row input { flex: 1; }
+    .oe-row button { flex: 0 0 auto; padding: 0 14px; }
+
+    /* family table */
+    .fam td { padding: 6px 4px; }
+    .fam input[type=checkbox] { width: 18px; height: 18px; accent-color: #45818e; vertical-align: middle; }
+    .fam .ins { white-space: nowrap; font-size: 13px; }
+    .info-btn { background: #e9f3f3; color: #2f6672; border-radius: 50%; width: 24px; height: 24px; padding: 0; font-size: 13px; font-weight: 700; margin-left: 4px; }
+    .child-add td { border-bottom: 0; }
+    .choice-other { margin-top:7px; }
+    .captcha img { width:180px; height:58px; border:1px solid #c8d7da; border-radius:6px; background:#fff; object-fit:contain; }
+    .captcha .countdown { font-size:12px; color:#66777b; min-width:82px; }
+
+    /* account confirm */
+    .match { font-size: 12.5px; margin-top: 4px; font-weight: 600; }
+    .match.ok { color: #23804f; } .match.bad { color: #b0322a; }
+
+    /* captcha */
+    .captcha { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #f3f8f9; border: 1px solid #d7e6e8; border-radius: 10px; padding: 12px 14px; margin-top: 14px; }
+    .captcha .q { font-size: 20px; font-weight: 700; letter-spacing: 1px; color: #1e2b30; min-width: 110px; font-family: Georgia, serif; }
+    .captcha input { width: 110px; font-size: 18px; text-align: center; }
+    .captcha .st { font-weight: 700; font-size: 13.5px; }
+
+    /* generic modal */
+    .modal { position: fixed; inset: 0; background: #10242a99; z-index: 90; display: grid; place-items: center; padding: 16px; }
+    .modal-box { background: #fff; border-radius: 16px; width: min(560px, 100%); max-height: 92vh; overflow: auto; padding: 22px; box-shadow: 0 24px 60px #0005; }
+    .modal-box h3 { margin-top: 0; }
+    .cam-wrap { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 3 / 4; max-height: 60vh; margin: 0 auto; }
+    .cam-wrap video, .cam-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); }
+    .cam-wrap img.noflip { transform: none; }
+    .cam-oval { position: absolute; left: 50%; top: 46%; width: 62%; height: 62%; transform: translate(-50%, -50%); border: 3px dashed #ffffffcc; border-radius: 50%; pointer-events: none; }
+    .cam-tips { font-size: 13px; color: #5b6e73; margin: 10px 0; }
+
+    /* training player */
+    .video { border: 1px solid #e1e8e9; border-radius: 12px; padding: 14px; margin: 12px 0; position: relative; }
+    .video.playing { border-color: #45818e; box-shadow: 0 4px 18px #45818e22; }
+    .vhead { display: flex; gap: 12px; align-items: center; }
+    .vnum { width: 34px; height: 34px; border-radius: 50%; background: #e9f3f3; color: #2f6672; font-weight: 700; display: grid; place-items: center; flex: 0 0 auto; }
+    .vnum.done { background: #23874f; color: #fff; }
+    .vt { flex: 1; min-width: 0; } .vt b { display: block; }
+    .vmeta { margin-top: 3px; }
+    .vhead button { flex: 0 0 auto; }
+    .vprog { height: 6px; background: #e8eef0; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+    .vprog div { height: 100%; background: #3a74b0; transition: width .4s; }
+    .video .player { margin-top: 12px; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; }
+    .video .player iframe, .video .player video { width: 100%; height: 100%; border: 0; display: block; }
+    .video .pclose { margin-top: 10px; }
+    .skipwarn { margin-top: 8px; background: #fde3e0; color: #9d332b; font-weight: 600; font-size: 13.5px; border-radius: 8px; padding: 8px 12px; }
+    .vdl { margin-top: 4px; font-size: 12.5px; }
+    .dl { color: #2f6672; font-weight: 600; }
+    .dl.ok { color: #23874f; } .dl.err { color: #b0322a; } .dl.muted { color: #8b989b; font-weight: 500; }
+    .ok-btn { background: #23874f; }
+    .perr { color: #fff; height: 100%; display: grid; place-items: center; text-align: center; padding: 20px; font-size: 15px; }
+    .perr span { font-size: 13px; opacity: .8; }
+
+    /* ---- progress dialog ---- */
+    .busy { position: fixed; inset: 0; background: #10242a99; backdrop-filter: blur(2px); z-index: 100; display: grid; place-items: center; padding: 18px; }
+    .busy-box { background: #fff; border-radius: 16px; width: min(420px, 100%); padding: 26px 24px 22px; text-align: center; box-shadow: 0 24px 60px #0005; animation: pop .18s ease-out; }
+    @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+    .busy-ico { height: 58px; display: grid; place-items: center; margin-bottom: 6px; }
+    .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid #e1ecee; border-top-color: #45818e; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .busy-done { width: 52px; height: 52px; border-radius: 50%; background: #23874f; color: #fff; font-size: 28px; display: grid; place-items: center; animation: pop .2s ease-out; }
+    .busy-err { width: 52px; height: 52px; border-radius: 50%; background: #c0453c; color: #fff; font-size: 28px; display: grid; place-items: center; }
+    .busy-box h3 { margin: 4px 0 4px; font-size: 18px; color: #1e2b30; display: block; }
+    .busy-box p { margin: 0 0 14px; font-size: 14px; color: #5b6e73; min-height: 20px; white-space: pre-line; }
+    .busy-bar { height: 10px; background: #e6eef0; border-radius: 6px; overflow: hidden; }
+    .busy-bar div { height: 100%; width: 0; background: linear-gradient(90deg, #45818e, #5fa3b0); border-radius: 6px; transition: width .25s ease; }
+    .busy-pct { font-size: 13px; font-weight: 700; color: #2f6672; margin-top: 7px; font-variant-numeric: tabular-nums; }
+    .busy-box button { margin-top: 16px; min-width: 110px; }
+
+    .flagged { border: 2px solid #e08a1e !important; background: #fff8ec !important; }
+    .ticks.flagged { padding: 6px; border-radius: 8px; }
+    .flag-note { font-size: 12.5px; color: #8a4b00; background: #fff1d9; border-radius: 6px; padding: 5px 9px; margin-top: 5px; }
+    .fix-list { margin: 8px 0 0; padding-left: 18px; }
+    .fix-list a { color: #8a4b00; font-weight: 600; cursor: pointer; }
+
+    /* policy + declaration */
+    .policy-frame { width: 100%; height: 520px; border: 1px solid #dfe7e8; border-radius: 8px; }
+    .declaration p { line-height: 1.55; }
+    .sigbox { border: 2px dashed #b8c9cc; border-radius: 8px; background: #fff; }
+    #sigPad { width: 100%; height: 160px; display: block; touch-action: none; cursor: crosshair; }
+
+    /* training */
+    .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+    .stat { flex: 1; min-width: 110px; background: #e9f3f3; border-radius: 9px; padding: 15px; }
+    .stat strong { display: block; font-size: 24px; color: #35717d; }
+    .progress { background: #e4ebec; height: 10px; border-radius: 10px; overflow: hidden; margin-top: 12px; }
+    .bar { height: 100%; background: #299b68; width: 0; }
+
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+      .card { padding: 16px; }
+      .policy-frame { height: 420px; }
+    }
+    .thanks { text-align: center; padding: 40px 24px; }
+  .thanks .thanks-icon { width: 72px; height: 72px; line-height: 72px; margin: 0 auto 14px; border-radius: 50%;
+    background: #23874f; color: #fff; font-size: 38px; font-weight: 700; }
+  .thanks.warn .thanks-icon { background: #d9a12b; }
+  .thanks h3 { font-size: 24px; margin-bottom: 10px; }
+  .thanks p { max-width: 620px; margin: 0 auto; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h2>AVON · EUME</h2>
+  <div>Employee Joining & Training Portal</div>
+</header>
+
+<main>
+
+  <section class="card hidden" id="topMsgCard">
+    <div class="message" id="topMessage"></div>
+  </section>
+
+  <!-- JOINING FORM -->
+  <section id="formSection" class="hidden">
+    <div class="card stepcard">
+      <div class="steps" id="stepNav"></div>
+    </div>
+    <div id="hrRemarkBox" class="notice hidden" style="margin-bottom:14px"></div>
+
+    <!-- 1 Joining -->
+    <div class="card step" data-step="0">
+      <h3>1. Joining Details</h3>
+      <div class="grid">
+        <div><label>Office Email(s) <span class="hint">(optional - up to 5)</span></label>
+          <div id="officeList"></div>
+          <input type="hidden" id="officeEmailAll" data-key="officeEmail"></div>
+        <div><label>Personal Email ID</label>
+          <input id="personalEmail" data-key="personalEmail" type="email" placeholder="yourname@gmail.com"><div class="hint">If you do not have a personal email, provide a valid office email. The personal email will be recorded as NA.</div></div>
+      </div>
+      <div class="message" id="emailMessage"></div>
+      <div class="grid">
+        <div><label class="req">Joining Date</label><input type="date" data-key="joiningDate"></div>
+        <div><label>Employee ID</label><input data-key="empId" placeholder="If already assigned"></div>
+        <div><label class="req">Employee Name (Full Name)</label><input data-key="name" placeholder="Enter full name"><div class="hint">Enter your complete name as per your Aadhaar / official documents. Example: Riya Ashok Patel</div></div>
+        <div><label class="req">Designation</label><select data-key="designation" id="designationSelect"><option value="">Select Designation</option></select><input class="choice-other hidden" data-other-for="designation" placeholder="Type your designation"></div>
+        <div><label class="req">Department</label><select data-key="department" id="departmentSelect"><option value="">Select Department</option></select><input class="choice-other hidden" data-other-for="department" placeholder="Type your department"></div>
+        <div><label class="req">Location</label><select data-key="location" id="locationSelect"><option value="">Select Location</option></select><input class="choice-other hidden" data-other-for="location" placeholder="Type your location / office / factory / store"></div>
+        <div><label class="req">Company</label><select data-key="company" id="companySelect"></select></div>
+        <div><label>Employee Type</label>
+          <select id="empType" data-key="employeeType" disabled>
+            <option value="New Employee">New Employee</option>
+            <option value="Existing Employee">Existing Employee</option>
+          </select>
+          <div class="hint" id="empTypeHint">Set automatically from your office email.</div></div>
+      </div>
+    </div>
+
+    <!-- 2 Personal -->
+    <div class="card step" data-step="1">
+      <h3>2. Personal Information</h3>
+      <label class="req">Gender</label>
+      <div class="ticks" data-key="gender" id="genderTicks"></div>
+      <label class="req">Marital Status</label>
+      <div class="ticks" data-key="maritalStatus" id="maritalTicks"></div>
+      <div class="grid">
+        <div><label class="req">Date of Birth</label><input type="date" data-key="birthday"></div>
+        <div><label class="req">Blood Group</label><select data-key="bloodGroup" id="bloodSelect"></select></div>
+        <div><label class="req">Nationality</label><input data-key="nationality"></div>
+        <div><label class="req">Mobile Number</label><input type="tel" data-key="mobile" placeholder="10-digit mobile"></div>
+      </div>
+    </div>
+
+    <!-- 3 Family -->
+    <div class="card step" data-step="2">
+      <h3>3. Family Details</h3>
+      <p class="sub">Fill the rows that apply to you and leave the rest blank. A contact number is required for every person you add.
+        You may select more than one family member for insurance. Each checkbox works independently. Tick <b>Insurance</b> to add that person to the company insurance <button type="button" class="info-btn" title="Insurance details" onclick="showInsurance()">i</button></p>
+      <div class="table-wrap">
+        <table class="fam">
+          <thead><tr><th style="width:40px">Sr.</th><th style="width:100px">Relationship</th><th>Name</th><th style="width:150px">Date of Birth</th><th style="width:140px">Contact No.</th><th>Email</th><th style="width:110px">Insurance</th></tr></thead>
+          <tbody id="familyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4 Address -->
+    <div class="card step" data-step="3">
+      <h3>4. Residential Address</h3>
+      <label class="req">Current Address</label>
+      <textarea data-key="currentAddress"></textarea>
+      <div class="hint">House/flat no., building, street, area, city, state and <b>6-digit PIN code</b>.</div>
+      <label class="tick" style="display:inline-flex;margin-top:10px">
+        <input type="checkbox" id="sameAddress" onchange="copyAddress()"> Permanent address is same as current
+      </label>
+      <label class="req">Permanent Address</label>
+      <textarea data-key="permanentAddress"></textarea>
+      <div class="hint">House/flat no., building, street, area, city, state and <b>6-digit PIN code</b>.</div>
+    </div>
+
+    <!-- 5 Emergency -->
+    <div class="card step" data-step="4">
+      <h3>5. Emergency Contact Details</h3>
+      <div class="grid">
+        <div><label class="req">Name</label><input data-key="emName"></div>
+        <div><label class="req">Relationship</label><input data-key="emRelation"></div>
+        <div><label class="req">Mobile No.</label><input type="tel" data-key="emMobile"></div>
+        <div class="full"><label class="req">Address</label><textarea data-key="emAddress"></textarea><div class="hint">House/flat no., building, street, area, city, state and <b>6-digit PIN code</b>.</div></div>
+      </div>
+    </div>
+
+    <!-- 6 Identification -->
+    <div class="card step" data-step="5">
+      <h3>6. Identification Details</h3>
+      <div class="grid">
+        <div><label class="req">PAN No.</label><input data-key="pan" maxlength="10" style="text-transform:uppercase" placeholder="ABCDE1234F"></div>
+        <div><label class="req">Aadhaar No.</label><input data-key="aadhaar" inputmode="numeric" maxlength="14" placeholder="12 digits"></div>
+        <div><label>Driving License No. (if applicable)</label><input data-key="dl"></div>
+        <div><label>UAN No.</label><input data-key="uan" inputmode="numeric"></div>
+        <div><label>ESIC No.</label><input data-key="esic" inputmode="numeric"></div>
+      </div>
+    </div>
+
+    <!-- 7 Bank -->
+    <div class="card step" data-step="6">
+      <h3>7. Bank Details</h3>
+      <div class="grid">
+        <div><label class="req">Bank Name</label><select data-key="bankName" id="bankNameSelect"><option value="">Select Bank</option></select><input class="choice-other hidden" data-other-for="bankName" placeholder="Type your bank name"></div>
+        <div><label class="req">Branch</label><input data-key="bankBranch"></div>
+        <div><label class="req">Account No.</label><input data-key="accountNo" id="accountNo" inputmode="numeric" autocomplete="off"></div>
+        <div><label class="req">Confirm Account No.</label><input id="accountNoConfirm" inputmode="numeric" autocomplete="off" placeholder="Type the account number again">
+          <div class="match" id="accMatch"></div></div>
+        <div><label class="req">IFSC Code</label><input data-key="ifsc" maxlength="11" style="text-transform:uppercase" placeholder="SBIN0001234"></div>
+      </div>
+    </div>
+
+    <!-- 8 Education -->
+    <div class="card step" data-step="7">
+      <h3>8. Educational Qualification</h3>
+      <p class="sub">Optional - fill the qualifications that apply to you.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:140px">Qualification</th><th>Board / University</th><th style="width:110px">Year</th><th style="width:150px">Percentage / CGPA</th></tr></thead>
+          <tbody id="eduBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 9 Documents -->
+    <div class="card step" data-step="8">
+      <h3>9. Document Submission</h3>
+      <p class="sub">Upload a PDF or a clear photo. <b>Max 500 KB per file</b> (passport photo &amp; live photo: 1 MB). Photos are reduced in size automatically; large PDFs must be compressed first. Fields marked * are required.</p>
+      <div id="uploadList"></div>
+      <div class="message" id="uploadMessage"></div>
+
+      <h3 style="margin-top:22px">Document Checklist</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:50px">Sr.</th><th>Document</th><th>Upload</th><th>HR Verification</th></tr></thead>
+          <tbody id="checklistBody"></tbody>
+        </table>
+      </div>
+      <p class="notice" style="margin-top:12px">All documents are submitted online - nothing needs to be brought to office. HR will check each document; if anything needs correction you will get an email to re-upload it. Your training link is sent once all documents are verified.</p>
+    </div>
+
+    <!-- 10 Policy -->
+    <div class="card step" data-step="9">
+      <h3>10. Company Policy, Rules & Regulations</h3>
+      <p class="sub" id="policyFor">Please read the full document before accepting.</p>
+      <div id="policyBox"></div>
+      <label class="tick" style="display:inline-flex;margin-top:14px" id="policyTickWrap">
+        <input type="checkbox" id="policyAccept"> I have read and I accept the company policies, rules and regulations.
+      </label>
+    </div>
+
+    <!-- 11 Declaration -->
+    <div class="card step declaration" data-step="10">
+      <h3>11. Employee Declaration</h3>
+      <div id="declarationText"></div>
+      <div class="grid">
+        <div><label>Employee Name</label><input id="declName" readonly></div>
+        <div><label>Date</label><input id="declDate" readonly></div>
+      </div>
+      <label class="req">Signature</label>
+      <div class="sigbox" id="sigBox"><canvas id="sigPad"></canvas></div>
+      <div class="navbar" style="margin-top:6px">
+        <span class="hint">Sign with your finger or mouse inside the box.</span>
+        <span class="spacer"></span>
+        <button class="ghost" type="button" onclick="clearSignature()">Clear</button>
+      </div>
+      <label class="tick" style="display:inline-flex;margin-top:14px">
+        <input type="checkbox" id="declAccept"> I agree to the above declaration.
+      </label>
+      <div class="captcha">
+        <b>CAPTCHA</b>
+        <img id="capImg" alt="CAPTCHA image">
+        <input id="capA" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type the CAPTCHA">
+        <button type="button" class="ghost" onclick="loadCaptcha()" title="Refresh CAPTCHA">↻</button>
+        <span class="countdown" id="capCountdown">Valid for 15s</span>
+        <span class="st" id="capSt"></span>
+      </div>
+    </div>
+
+    <div class="card formnav">
+      <div class="navbar">
+        <button class="secondary" id="backBtn" onclick="goStep(currentStep - 1)">Back</button>
+        <button class="ghost" id="draftBtn" onclick="saveDraft(true)">Save Draft</button>
+        <span class="saved" id="savedInfo"></span>
+        <span class="spacer"></span>
+        <button id="nextBtn" onclick="nextStep()">Next</button>
+        <button id="submitBtn" class="hidden" onclick="submitForm()">Submit Joining Form</button>
+      </div>
+      <div class="message" id="formMessage"></div>
+    </div>
+  </section>
+
+  <!-- SUBMITTED / WAITING FOR HR -->
+  <section id="statusSection" class="hidden">
+    <div class="card thanks" id="thanksCard">
+      <div class="thanks-icon" id="statusIcon">✓</div>
+      <h3 id="statusTitle"></h3>
+      <p id="statusText"></p>
+    </div>
+    <div class="card hidden" id="resubmitCard" style="border-left:5px solid #d9a12b">
+      <h3>Documents to re-upload</h3>
+      <p class="sub">HR has checked your documents. Please upload a corrected file for each document below, then click <b>Submit Documents</b>.</p>
+      <div id="resubmitList"></div>
+      <div class="message" id="resubmitMessage"></div>
+      <div style="margin-top:14px"><button id="resubmitBtn" onclick="sendResubmission()">Submit Documents</button></div>
+    </div>
+    <div class="card hidden" id="statusChecklistCard">
+      <h3>Document Checklist</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:50px">Sr.</th><th>Document</th><th>Upload</th><th>HR Verification</th></tr></thead>
+          <tbody id="statusChecklistBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- REQUEST TO UPDATE DETAILS -->
+  <section class="card hidden" id="updateCard">
+    <h3>Need to update your details?</h3>
+    <div id="updateBody"></div>
+    <div class="message" id="updateMessage"></div>
+  </section>
+
+  <!-- TRAINING -->
+  <section class="hidden" id="trainingSection">
+    <div class="card">
+      <h3 id="welcome"></h3>
+      <p>Watch each training video <b>fully</b>. A video is marked complete automatically when you reach the end - skipping ahead or speeding up is not allowed. You can stop and resume later from where you left.</p>
+      <div class="stats">
+        <div class="stat"><strong id="total">0</strong>Total Videos</div>
+        <div class="stat"><strong id="completed">0</strong>Completed</div>
+        <div class="stat"><strong id="pending">0</strong>Pending</div>
+      </div>
+      <div class="progress"><div class="bar" id="progressBar"></div></div>
+      <p id="progressText"></p>
+    </div>
+    <div class="card" id="sopCard">
+      <h3>Department SOPs & Work Basics</h3>
+      <ul id="sopList"></ul>
+    </div>
+    <div class="card">
+      <h3>Training Videos</h3>
+      <div id="videoList"></div>
+      <div class="message" id="trainingMessage"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwiqjPD0dmrvKV96P2UdbkR8tGK2GNwmBPS8PmB7B8aBVaeHfYNQr3fcwo7lVeEtmP9/exec';   // only used by the hosted copy (index.html)
+  const PREFILL_EMAIL = (new URLSearchParams(location.search).get('email') || '');
+  const STEP_TITLES = ['Joining', 'Personal', 'Family', 'Address', 'Emergency', 'Identification', 'Bank', 'Education', 'Documents', 'Policy', 'Declaration'];
+  const LAST_STEP = STEP_TITLES.length - 1;
+
+  let token = '';
+  let loginEmail = '';
+  let state = null;
+  let cfg = null;
+  let currentStep = 0;
+  let maxReached = 0;
+  let formBuilt = false;
+  let hasSignature = false;
+
+  const $ = id => document.getElementById(id);
+
+  // Inside Apps Script -> google.script.run. Hosted outside Google -> POST to the /exec link
+  // (anonymous, so it opens on any phone / browser / Google account).
+  function run(fn, ...args) {
+    if (window.google && google.script && google.script.run) {
+      return new Promise((resolve, reject) =>
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args));
+    }
+    return fetch(API_URL, {
+      method: 'POST', redirect: 'follow', credentials: 'omit',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fn, args: args })
+    }).then(r => r.json()).catch(() => { throw new Error('Network problem - please check your internet and try again.'); })
+      .then(r => { if (!r.ok) throw new Error(r.error || 'Something went wrong.'); return r.result; });
+  }
+
+
+  function msg(id, text, type) {
+    const el = $(id);
+    el.textContent = text || '';
+    el.className = 'message' + (type ? ' ' + type : '');
+  }
+
+  function show(id) {
+    ['topMsgCard', 'formSection', 'statusSection', 'trainingSection', 'updateCard']
+      .forEach(x => $(x).classList.add('hidden'));
+    $(id).classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  /* ---------------- START: FORM SHOWN DIRECTLY ---------------- */
+
+  init();
+
+  async function init() {
+    try {
+      cfg = await run('getClientConfig');
+    } catch (e) {
+      show('topMsgCard');
+      return msg('topMessage', e.message, 'err');
+    }
+    state = { email: '', status: cfg.status.DRAFT, data: {}, docs: {}, office: {} };
+    buildForm();
+    fillForm({ nationality: 'Indian' });
+    show('formSection');
+    goStep(0);
+
+    $('personalEmail').addEventListener('change', () => startSession(false));
+    $('personalEmail').addEventListener('keydown', e => { if (e.key === 'Enter') startSession(true); });
+
+    if (PREFILL_EMAIL) {
+      renderOfficeEmails([PREFILL_EMAIL]);
+      startSession(true);
+    }
+  }
+
+  let sessionBusy = false;
+  let sessionKey = '';
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  // loud = user clicked Continue / pressed Enter (show errors).
+  /* ----- office emails: up to 5 ----- */
+  const MAX_OFFICE = 5;
+
+  function officeInputs() { return Array.from(document.querySelectorAll('#officeList .oe')); }
+
+  function syncOffice() {
+    const list = officeInputs().map(i => i.value.trim().toLowerCase()).filter(Boolean);
+    $('officeEmailAll').value = list.filter((x, i) => list.indexOf(x) === i).join(', ');
+    return list;
+  }
+
+  function renderOfficeEmails(list) {
+    list = (list || []).slice(0, MAX_OFFICE);
+    if (!list.length) list = [''];
+    $('officeList').innerHTML = list.map((v, i) =>
+      '<div class="oe-row"><input class="oe" type="email" placeholder="name@company.com" value="' + esc(v) + '"' + (i === 0 ? ' id="officeEmail"' : '') + '>' +
+      (i === 0 ? '<button type="button" class="ghost" id="addOfficeBtn" onclick="addOfficeEmail()" title="Add another office email">+ Add</button>'
+               : '<button type="button" class="ghost" onclick="removeOfficeEmail(' + i + ')" title="Remove">✕</button>') + '</div>').join('');
+    officeInputs().forEach(inp => {
+      inp.addEventListener('input', () => { inp.classList.remove('invalid'); syncOffice(); });
+      inp.addEventListener('change', () => { syncOffice(); refreshEmpType(); if (inp.id === 'officeEmail') startSession(false); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') startSession(true); });
+    });
+    $('addOfficeBtn').disabled = list.length >= MAX_OFFICE;
+    syncOffice();
+  }
+
+  function addOfficeEmail() {
+    const cur = officeInputs().map(i => i.value);
+    if (cur.length >= MAX_OFFICE) return;
+    if (cur.some(v => !v.trim())) { officeInputs().find(i => !i.value.trim()).focus(); return; }
+    renderOfficeEmails(cur.concat(['']).map(v => v));
+    const ins = officeInputs(); ins[ins.length - 1].focus();
+  }
+
+  function removeOfficeEmail(i) {
+    const cur = officeInputs().map(x => x.value);
+    cur.splice(i, 1);
+    renderOfficeEmails(cur.length ? cur : ['']);
+  }
+
+  // Existing / New is decided from the company directory (Tech Team) - checked quietly, no dialog
+  let empTypeSeq = 0;
+  async function refreshEmpType() {
+    if (!token || !$('empType')) return;
+    const seq = ++empTypeSeq, list = $('officeEmailAll').value;
+    if (!list) { $('empType').value = cfg.empType.NEW; return; }
+    try {
+      const t = await run('checkEmployeeType', token, list);
+      if (seq === empTypeSeq) $('empType').value = t;
+    } catch (e) { /* keep current value */ }
+  }
+
+  async function startSession(loud) {
+    const offices = syncOffice();
+    const office = offices.join(', ');
+    const personal = $('personalEmail').value.trim().toLowerCase();
+
+    const badOffice = officeInputs().find(i => i.value.trim() && !EMAIL_RE.test(i.value.trim()));
+    if (badOffice) {
+      badOffice.classList.add('invalid');
+      return msg('emailMessage', 'Office email "' + badOffice.value.trim() + '" is not valid - correct it or remove it.', 'err');
+    }
+    if (personal && !EMAIL_RE.test(personal)) {
+      $('personalEmail').classList.add('invalid');
+      return msg('emailMessage', 'Please enter a valid personal email.', 'err');
+    }
+    if (!office && !personal) {
+      if (loud) msg('emailMessage', 'Enter your personal email (and office email if you have one).', 'err');
+      return;
+    }
+    // Wait for personal email when only it is missing and user is still typing
+    if (!personal && !loud) return;
+
+    const key = office + '|' + personal;
+    if (sessionBusy || (token && sessionKey === key)) return;
+    if (token) return;   // session already started; changes are saved with the form
+
+    sessionBusy = true;
+    msg('emailMessage', 'Saving…');
+    try {
+      const res = await run('startJoiningSession', office, personal);   // quiet - no dialog
+      sessionKey = key;
+      token = res.token;
+      applyState(res);
+    } catch (e) {
+      msg('emailMessage', e.message, 'err');
+    } finally {
+      sessionBusy = false;
+    }
+  }
+
+  // No login / no Continue button: the session starts on its own from the email
+  async function ensureSession(msgId) {
+    if (token) return true;
+    await startSession(true);
+    if (!token) { msg(msgId || 'formMessage', 'Please enter your personal email (or office email) at the top of step 1.', 'err'); goStep(0); }
+    return !!token;
+  }
+
+  let editMode = false;
+
+  function applyState(s) {
+    state = s;
+    cfg = s.config;
+    if (!s.editUnlocked) editMode = false;
+
+    const correcting = s.status === cfg.status.CORRECTION;
+    if (!editMode && !correcting) {
+      if (s.status === cfg.status.TRAINING) return loadTraining();
+      if ([cfg.status.SUBMITTED, cfg.status.RESUBMIT, cfg.status.DATA_COLLECTED].indexOf(s.status) >= 0) return showStatus();
+    }
+
+    if (!s.isNew) {
+      fillForm(s.data);                       // saved draft -> load everything
+      msg('emailMessage', 'Your saved draft has been loaded.', 'ok');
+    } else {
+      fillEmpty(s.data);                      // keep anything already typed
+      msg('emailMessage', 'Please fill in your details below.');
+    }
+    refreshEmpType();
+
+    $('hrRemarkBox').classList.toggle('hidden', !s.hrRemarks && !editMode && !correcting);
+    clearFlags();
+    if (correcting) {
+      const items = s.correction || [];
+      $('hrRemarkBox').innerHTML = '<b>HR has asked you to correct ' + items.length + ' detail' + (items.length > 1 ? 's' : '') + ':</b>' +
+        '<ol class="fix-list">' + items.map(it => '<li><a onclick="goToField(\'' + it.key + '\')">' + esc(it.label) + '</a> - ' + esc(it.note) + '</li>').join('') + '</ol>' +
+        (s.hrRemarks ? '<div style="margin-top:6px">HR note: ' + esc(s.hrRemarks) + '</div>' : '') +
+        '<div style="margin-top:6px">The fields are highlighted in orange. Correct them, then sign and submit again at the last step.</div>';
+      items.forEach(it => flagField(it.key, it.note));
+      maxReached = LAST_STEP;
+      renderUploads();
+      show('formSection');
+      if (items.length) return goToField(items[0].key);
+      return goStep(0);
+    } else if (editMode) {
+      $('hrRemarkBox').innerHTML = '<b>HR approved your update request.</b> Change the details you need, then sign and submit again at the last step.' +
+        (s.updateRequest.hrNote ? '<br>HR note: ' + esc(s.updateRequest.hrNote) : '') +
+        '<br><button type="button" class="ghost" style="margin-top:8px" onclick="exitEdit()">Cancel editing</button>';
+      maxReached = LAST_STEP;
+    } else if (s.hrRemarks) {
+      $('hrRemarkBox').innerHTML = '<b>HR has asked for a correction:</b><br>' + esc(s.hrRemarks).replace(/\n/g, '<br>');
+      maxReached = LAST_STEP;
+    }
+    renderUploads();
+    show('formSection');
+    goStep(currentStep);
+  }
+
+  function clearFlags() {
+    document.querySelectorAll('#formSection .flagged').forEach(el => el.classList.remove('flagged'));
+    document.querySelectorAll('#formSection .flag-note').forEach(el => el.remove());
+  }
+
+  function flagField(key, note) {
+    const el = document.querySelector('#formSection [data-key="' + key + '"]');
+    if (!el) return;
+    el.classList.add('flagged');
+    const n = document.createElement('div');
+    n.className = 'flag-note';
+    n.textContent = '✎ HR: ' + (note || 'please correct this');
+    el.insertAdjacentElement('afterend', n);
+  }
+
+  function goToField(key) {
+    const el = document.querySelector('#formSection [data-key="' + key + '"]');
+    const step = el && el.closest('.step');
+    if (step) goStep(Number(step.dataset.step));
+    setTimeout(() => { if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (el.focus) el.focus(); } }, 80);
+  }
+
+  function fillEmpty(data) {
+    document.querySelectorAll('#formSection [data-key]').forEach(el => {
+      const v = data[el.dataset.key];
+      if (!v) return;
+      if (el.classList.contains('ticks')) {
+        if (!el.querySelector('input:checked')) el.querySelectorAll('input').forEach(x => { x.checked = x.value === v; });
+      } else if (el.type === 'checkbox') {
+        if (!el.checked) el.checked = v === 'Yes';
+      } else if (el.dataset.choice) {
+        if (!choiceValue(el)) setChoiceValue(el, v);
+      } else if (!el.value) {
+        el.value = el.type === 'date' ? dateValue(v) : v;
+      }
+    });
+    $('declName').value = field('name').value.trim();
+    renderOfficeEmails(String($('officeEmailAll').value || '').split(/[,;\s]+/).filter(Boolean));
+    afterFill();
+  }
+
+  /* ---------------- BUILD FORM ---------------- */
+
+  function buildForm() {
+    if (formBuilt) return;
+    formBuilt = true;
+
+    $('companySelect').innerHTML = '<option value="">Select Company</option>' +
+      cfg.companies.map(c => '<option>' + esc(c) + '</option>').join('');
+    $('bloodSelect').innerHTML = '<option value="">Select</option>' +
+      cfg.bloodGroups.map(c => '<option>' + esc(c) + '</option>').join('');
+
+    setChoiceOptions('designation', (cfg.dropdowns || {}).designation || []);
+    setChoiceOptions('department', (cfg.dropdowns || {}).department || []);
+    setChoiceOptions('location', (cfg.dropdowns || {}).location || []);
+    setChoiceOptions('bankName', (cfg.dropdowns || {}).bankName || []);
+
+    buildTicks('genderTicks', cfg.genders);
+    buildTicks('maritalTicks', cfg.maritalStatuses);
+
+    const famRow = ([k, l]) => {
+      const child = /^child(\d)$/.exec(k);
+      return '<tr' + (child ? ' data-child="' + child[1] + '"' : '') + '><td class="sr"></td><td>' + esc(l) +
+        (child && child[1] > 1 ? ' <button type="button" class="danger" title="Remove this child" onclick="event.stopPropagation();removeChildRow(' + child[1] + ')" aria-label="Remove child ' + child[1] + '">✕</button>' : '') + '</td>' +
+        '<td><input data-key="fam_' + k + '_name"' + (child ? ' oninput="updateFamilyRows()"' : '') + '></td>' +
+        '<td><input type="date" data-key="fam_' + k + '_dob"></td>' +
+        '<td><input type="tel" data-key="fam_' + k + '_contact" placeholder="Mobile"></td>' +
+        '<td><input type="text" data-key="fam_' + k + '_email" placeholder="Email ID or NA"></td>' +
+        '<td class="ins"><label style="margin:0;display:inline-flex;gap:6px;align-items:center;font-weight:500">' +
+          '<input type="checkbox" data-key="fam_' + k + '_insurance"> Add</label>' +
+          '<button type="button" class="info-btn" title="Insurance details" onclick="showInsurance()">i</button></td></tr>';
+    };
+    const lastChild = 'child' + (cfg.maxChildren || 4);
+    $('familyBody').innerHTML = cfg.family.map(m => famRow(m) +
+      (m[0] === lastChild ? '<tr class="child-add" id="childAddRow"><td></td><td colspan="6">' +
+        '<button type="button" class="ghost" onclick="addChild()">+ Add child</button> <span class="hint" id="childHint"></span></td></tr>' : '')).join('');
+
+    $('accountNo').addEventListener('input', checkAccountMatch);
+    $('accountNoConfirm').addEventListener('input', checkAccountMatch);
+    ['accountNo', 'accountNoConfirm'].forEach(id => ['paste', 'copy', 'cut', 'drop', 'contextmenu'].forEach(ev =>
+      $(id).addEventListener(ev, e => { e.preventDefault(); msg('formMessage', 'Copy / paste is not allowed in account number - please type it.', 'err'); })));
+    $('capA').addEventListener('input', onCaptchaInput);
+    $('companySelect').addEventListener('change', () => { $('policyAccept').checked = false; renderPolicy(); });
+
+    $('eduBody').innerHTML = cfg.qualifications.map(([k, l]) =>
+      '<tr><td><b>' + esc(l) + '</b></td>' +
+      '<td><input data-key="edu_' + k + '_board"></td>' +
+      '<td><input data-key="edu_' + k + '_year" inputmode="numeric" maxlength="4" placeholder="YYYY"></td>' +
+      '<td><input data-key="edu_' + k + '_score" placeholder="e.g. 78% / 8.2"></td></tr>').join('');
+
+    renderOfficeEmails(['']);
+
+    $('declarationText').innerHTML = cfg.declaration.map(p => '<p>' + esc(p) + '</p>').join('');
+
+    $('stepNav').innerHTML = STEP_TITLES.map((t, i) =>
+      '<button type="button" data-i="' + i + '" onclick="jumpStep(' + i + ')">' + (i + 1) + '. ' + t + '</button>').join('');
+
+    document.querySelector('[data-key="name"]').addEventListener('input', e => { $('declName').value = e.target.value.trim(); });
+
+    renderUploads();
+  }
+
+  function setChoiceOptions(key, options) {
+    const el = document.querySelector('#formSection [data-key="' + key + '"]');
+    const other = document.querySelector('#formSection [data-other-for="' + key + '"]');
+    if (!el) return;
+    const unique = Array.from(new Set((options || []).map(x => String(x || '').trim()).filter(Boolean)));
+    el.dataset.choice = '1';
+    el.innerHTML = '<option value="">Select</option>' + unique.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') + '<option value="Other">Other</option>';
+    el.addEventListener('change', () => {
+      if (other) { other.classList.toggle('hidden', el.value !== 'Other'); if (el.value !== 'Other') other.value = ''; else other.focus(); }
+    });
+  }
+
+  function setChoiceValue(el, value) {
+    if (!el || !el.dataset.choice) { if (el) el.value = value || ''; return; }
+    const other = document.querySelector('#formSection [data-other-for="' + el.dataset.key + '"]');
+    const val = String(value || '');
+    const exists = Array.from(el.options).some(o => o.value === val);
+    el.value = exists ? val : (val ? 'Other' : '');
+    if (other) { other.value = exists ? '' : val; other.classList.toggle('hidden', el.value !== 'Other'); }
+  }
+
+  function choiceValue(el) {
+    if (!el) return '';
+    if (el.dataset.choice && el.value === 'Other') {
+      const other = document.querySelector('#formSection [data-other-for="' + el.dataset.key + '"]');
+      return other ? other.value.trim() : '';
+    }
+    return el.value.trim();
+  }
+
+  function buildTicks(id, options) {
+    const box = $(id);
+    box.innerHTML = options.map(o =>
+      '<label class="tick"><input type="checkbox" value="' + esc(o) + '"> ' + esc(o) + '</label>').join('');
+    box.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+      if (inp.checked) box.querySelectorAll('input').forEach(x => { if (x !== inp) x.checked = false; });
+      box.classList.remove('invalid');
+    }));
+  }
+
+  function dateValue(value) {
+    if (!value) return '';
+    const s = String(value);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const d = new Date(value);
+    if (isNaN(d)) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function fillForm(data) {
+    document.querySelectorAll('#formSection [data-key]').forEach(el => {
+      const v = data[el.dataset.key] || '';
+      if (el.classList.contains('ticks')) {
+        el.querySelectorAll('input').forEach(x => { x.checked = x.value === v; });
+      } else if (el.type === 'checkbox') {
+        el.checked = v === 'Yes';
+      } else if (el.type === 'date') {
+        el.value = dateValue(v);
+      } else if (el.dataset.choice) {
+        setChoiceValue(el, v);
+      } else {
+        el.value = v;
+      }
+    });
+    $('declName').value = data.name || '';
+    $('declDate').value = cfg.today;
+    renderOfficeEmails(String($('officeEmailAll').value || '').split(/[,;\s]+/).filter(Boolean));
+    afterFill();
+  }
+
+  // children rows + account confirm reset after data is loaded
+  function afterFill() {
+    let n = 1;
+    for (let c = 1; c <= (cfg.maxChildren || 4); c++) if ((field('fam_child' + c + '_name') || {}).value) n = c;
+    visibleChildren = n;
+    updateFamilyRows();
+    $('accountNoConfirm').value = '';
+    checkAccountMatch();
+  }
+
+  function collectForm() {
+    syncOffice();
+    const f = {};
+    document.querySelectorAll('#formSection [data-key]').forEach(el => {
+      const k = el.dataset.key;
+      if (el.classList.contains('ticks')) {
+        const c = el.querySelector('input:checked');
+        f[k] = c ? c.value : '';
+      } else if (el.type === 'checkbox') {
+        f[k] = el.checked ? 'Yes' : '';
+      } else if (el.dataset.choice) {
+        f[k] = choiceValue(el);
+      } else {
+        f[k] = el.value.trim();
+      }
+    });
+    // If a family member has no email address, explicitly record NA.
+    (cfg.family || []).forEach(([k]) => {
+      const nm = String(f['fam_' + k + '_name'] || '').trim();
+      const emKey = 'fam_' + k + '_email';
+      // email is required - the employee must type NA himself if there is no email
+    });
+    // Personal email may be unavailable when the employee has supplied an office email.
+    if (!String(f.personalEmail || '').trim() && String(f.officeEmail || '').trim()) f.personalEmail = 'NA';
+    f.pan = (f.pan || '').toUpperCase();
+    f.ifsc = (f.ifsc || '').toUpperCase();
+    f.accountNoConfirm = $('accountNoConfirm').value.replace(/\s/g, '');
+    return f;
+  }
+
+  function copyAddress() {
+    const cur = document.querySelector('[data-key="currentAddress"]');
+    const per = document.querySelector('[data-key="permanentAddress"]');
+    if ($('sameAddress').checked) { per.value = cur.value; per.readOnly = true; }
+    else { per.readOnly = false; }
+  }
+  document.addEventListener('input', e => {
+    if (e.target.dataset && e.target.dataset.key === 'currentAddress' && $('sameAddress').checked) {
+      document.querySelector('[data-key="permanentAddress"]').value = e.target.value;
+    }
+    if (e.target.classList) e.target.classList.remove('invalid');
+  });
+
+  /* ---------------- STEPS + VALIDATION ---------------- */
+
+  const STEP_RULES = {
+    0: [['joiningDate', 'Joining date'], ['name', 'Employee name'], ['designation', 'Designation'], ['department', 'Department'], ['location', 'Location'], ['company', 'Company']],
+    1: [['gender', 'Gender'], ['maritalStatus', 'Marital status'], ['birthday', 'Date of birth'], ['bloodGroup', 'Blood group'], ['nationality', 'Nationality'], ['mobile', 'Mobile number']],
+    3: [['currentAddress', 'Current address'], ['permanentAddress', 'Permanent address']],
+    4: [['emName', 'Emergency contact name'], ['emRelation', 'Relationship'], ['emMobile', 'Emergency mobile'], ['emAddress', 'Emergency contact address']],
+    5: [['pan', 'PAN No.'], ['aadhaar', 'Aadhaar No.']],
+    6: [['bankName', 'Bank name'], ['bankBranch', 'Branch'], ['accountNo', 'Account No.'], ['ifsc', 'IFSC code']]
+  };
+
+  function field(k) { return document.querySelector('#formSection [data-key="' + k + '"]'); }
+
+  function validateStep(i) {
+    const f = collectForm();
+    const errs = [];
+    const bad = (k, m) => { errs.push(m); const el = field(k); if (el) el.classList.add('invalid'); };
+    const mobileOk = v => /^(91)?[6-9]\d{9}$/.test(String(v).replace(/\D/g, ''));
+
+    if (i === 0) {
+      if (f.personalEmail !== 'NA' && f.personalEmail && !EMAIL_RE.test(f.personalEmail)) bad('personalEmail', 'Enter a valid personal email.');
+      if ((!f.personalEmail || f.personalEmail === 'NA') && !officeInputs().some(inp => EMAIL_RE.test(inp.value.trim()))) bad('personalEmail', 'Enter a personal email or at least one valid office email.');
+      officeInputs().forEach(inp => { if (inp.value.trim() && !EMAIL_RE.test(inp.value.trim())) { inp.classList.add('invalid'); errs.push('Office email "' + inp.value.trim() + '" is not valid.'); } });
+      if (!token && !errs.length) errs.push('Click "Continue" next to your email first.');
+    }
+    (STEP_RULES[i] || []).forEach(([k, l]) => { if (!f[k]) bad(k, l + ' is required.'); });
+    if (i === 0 && ['designation','department','location'].some(k => document.querySelector('[data-key="' + k + '"]').value === 'Other' && !f[k])) bad('' + (['designation','department','location'].find(k => document.querySelector('[data-key="' + k + '"]').value === 'Other' && !f[k])), 'Please type the selected Other value.');
+    if (i === 6 && document.querySelector('[data-key="bankName"]').value === 'Other' && !f.bankName) bad('bankName', 'Please type the bank name.');
+
+    if (i === 1) {
+      if (f.mobile && !mobileOk(f.mobile)) bad('mobile', 'Enter a valid 10-digit mobile number.');
+    }
+    if (i === 2) {
+      cfg.family.forEach(([k, l]) => {
+        const name = f['fam_' + k + '_name'], contact = f['fam_' + k + '_contact'];
+        if (name && !contact) bad('fam_' + k + '_contact', l + ' contact number is required.');
+        else if (contact && !mobileOk(contact)) bad('fam_' + k + '_contact', l + ' contact number must be a valid 10-digit mobile.');
+        if (contact && !name) bad('fam_' + k + '_name', l + ' name is required when a contact number is given.');
+        if (f['fam_' + k + '_insurance'] && !name) bad('fam_' + k + '_name', l + ': add the name to include them in insurance.');
+        const fem = String(f['fam_' + k + '_email'] || '').trim();
+        if (name && !fem) bad('fam_' + k + '_email', l + ' email is required - type NA if they have no email.');
+        else if (fem && !/^na$/i.test(fem) && !EMAIL_RE.test(fem)) bad('fam_' + k + '_email', l + ' email is not valid (type NA if they have no email).');
+      });
+    }
+    if (i === 3) {
+      [['currentAddress', 'Current address'], ['permanentAddress', 'Permanent address']].forEach(([k, l]) => {
+        const p = addressProblem(f[k]); if (p && f[k]) bad(k, l + ': ' + p);
+      });
+    }
+    if (i === 4) {
+      if (f.emMobile && !mobileOk(f.emMobile)) bad('emMobile', 'Enter a valid emergency mobile number.');
+      else if (f.emMobile && f.mobile && f.emMobile.replace(/\D/g, '').slice(-10) === f.mobile.replace(/\D/g, '').slice(-10)) {
+        bad('emMobile', 'Emergency contact number must be different from your own mobile number.');
+      }
+      const p = addressProblem(f.emAddress); if (p && f.emAddress) bad('emAddress', 'Emergency contact address: ' + p);
+    }
+    if (i === 5) {
+      if (f.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(f.pan)) bad('pan', 'PAN format should be like ABCDE1234F.');
+      if (f.aadhaar && !/^\d{12}$/.test(f.aadhaar.replace(/\s/g, ''))) bad('aadhaar', 'Aadhaar must be 12 digits.');
+    }
+    if (i === 6) {
+      if (f.accountNo && !/^\d{9,18}$/.test(f.accountNo.replace(/\s/g, ''))) bad('accountNo', 'Account number must be 9-18 digits.');
+      if (f.accountNo && f.accountNoConfirm !== f.accountNo.replace(/\s/g, '')) {
+        errs.push(f.accountNoConfirm ? 'Account numbers do not match - please check and type again.' : 'Please type the account number again in "Confirm Account No.".');
+        $('accountNoConfirm').classList.add('invalid');
+      }
+      if (f.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(f.ifsc)) bad('ifsc', 'IFSC format should be like SBIN0001234.');
+    }
+    if (i === 8) {
+      cfg.uploadDocs.filter(d => d.required && !(state.docs[d.key] || []).length)
+        .forEach(d => errs.push('Please upload: ' + d.label));
+    }
+    if (i === 9 && !$('policyAccept').checked) errs.push('Please read and accept the company policy.');
+    if (i === 10) {
+      if (!hasSignature) errs.push('Please sign inside the signature box.');
+      if (!$('declAccept').checked) errs.push('Please tick "I agree to the above declaration".');
+      if (!captchaOk) errs.push('Please solve the verification question correctly.');
+    }
+    return errs;
+  }
+
+  function addressProblem(v) {
+    const a = String(v || '').trim();
+    if (!a) return 'is required.';
+    if (a.length < 25 || a.split(/[\s,]+/).filter(Boolean).length < 4) return 'enter the full address (house/flat no., street, area, city, state).';
+    if (!/(^|\D)[1-9]\d{5}(\D|$)/.test(a.replace(/(\d{3})\s(\d{3})/g, '$1$2'))) return 'add the 6-digit PIN code.';
+    return '';
+  }
+
+  function goStep(i) {
+    if (i < 0 || i > LAST_STEP) return;
+    currentStep = i;
+    maxReached = Math.max(maxReached, i);
+
+    document.querySelectorAll('.step').forEach(s => s.classList.toggle('hidden', Number(s.dataset.step) !== i));
+    document.querySelectorAll('#stepNav button').forEach(b => {
+      const n = Number(b.dataset.i);
+      b.classList.toggle('active', n === i);
+      b.classList.toggle('done', n < maxReached && n !== i);
+      b.disabled = n > maxReached;
+    });
+
+    $('backBtn').disabled = i === 0;
+    $('nextBtn').classList.toggle('hidden', i === LAST_STEP);
+    $('submitBtn').classList.toggle('hidden', i !== LAST_STEP);
+    msg('formMessage', '');
+
+    if (i === 8) renderUploads();
+    if (i === 9) renderPolicy();
+    if (i === LAST_STEP) { $('declName').value = field('name').value.trim(); setTimeout(initSignature, 30); if (!captchaId) loadCaptcha(); }
+    updateSubmitState();
+    window.scrollTo(0, 0);
+  }
+
+  function jumpStep(i) {
+    if (i > currentStep) {
+      for (let s = currentStep; s < i; s++) {
+        const errs = validateStep(s);
+        if (errs.length) { goStep(s); return msg('formMessage', errs.join('\n'), 'err'); }
+      }
+    }
+    goStep(i);
+  }
+
+  async function nextStep() {
+    const errs = validateStep(currentStep);
+    if (errs.length) return msg('formMessage', errs.join('\n'), 'err');
+    if (!(await ensureSession())) return;
+    saveDraft(false);
+    goStep(currentStep + 1);
+  }
+
+  async function saveDraft(loud) {
+    if (!token && !(loud && await ensureSession())) return;
+    if (loud) { $('draftBtn').disabled = true; msg('formMessage', ''); }
+    try {
+      const call = () => run('saveJoiningDraft', token, collectForm());
+      const r = loud
+        ? await withBusy('Saving draft', call, { ms: 2500, okTitle: 'Draft saved', okSub: 'You can continue later by entering your email again.' })
+        : await call();
+      $('savedInfo').textContent = 'Draft saved ' + r.savedAt;
+    } catch (e) {
+      if (loud) msg('formMessage', e.message, 'err');
+    } finally {
+      $('draftBtn').disabled = false;
+    }
+  }
+
+  /* ---------------- FAMILY: children + insurance ---------------- */
+  let visibleChildren = 1;
+
+  function updateFamilyRows() {
+    const max = cfg.maxChildren || 4;
+    document.querySelectorAll('#familyBody tr[data-child]').forEach(tr => {
+      tr.classList.toggle('hidden', Number(tr.dataset.child) > visibleChildren);
+    });
+    const lastName = (field('fam_child' + visibleChildren + '_name') || {}).value || '';
+    const canAdd = visibleChildren < max && lastName.trim();
+    if ($('childAddRow')) $('childAddRow').classList.toggle('hidden', !canAdd);
+    let n = 0;
+    document.querySelectorAll('#familyBody tr:not(.child-add)').forEach(tr => {
+      const sr = tr.querySelector('.sr');
+      if (sr && !tr.classList.contains('hidden')) sr.textContent = ++n;
+    });
+  }
+
+  function addChild() {
+    if (visibleChildren >= (cfg.maxChildren || 4)) return;
+    visibleChildren++;
+    updateFamilyRows();
+    const el = field('fam_child' + visibleChildren + '_name'); if (el) el.focus();
+  }
+
+  // Only ONE family member can be in the company insurance: ticking one un-ticks the others.
+  document.addEventListener('change', e => {
+    const cb = e.target;
+    if (!cb.matches || !cb.matches('#familyBody input[data-key$="_insurance"]') || !cb.checked) return;
+    document.querySelectorAll('#familyBody input[data-key$="_insurance"]').forEach(x => { if (x !== cb) x.checked = false; });
+  });
+
+  function removeChildRow(c) {
+    c = Number(c);
+    if (!Number.isInteger(c) || c < 2 || c > visibleChildren) return;
+    const keys = ['name', 'dob', 'contact', 'email', 'insurance'];
+    const get = (i, key) => document.querySelector('#formSection [data-key="fam_child' + i + '_' + key + '"]');
+    // Shift each later child into the removed slot so there are no gaps.
+    for (let i = c; i < visibleChildren; i++) {
+      keys.forEach(key => {
+        const dst = get(i, key), src = get(i + 1, key);
+        if (!dst || !src) return;
+        if (dst.type === 'checkbox') dst.checked = src.checked;
+        else dst.value = src.value;
+      });
+    }
+    keys.forEach(key => {
+      const last = get(visibleChildren, key);
+      if (!last) return;
+      if (last.type === 'checkbox') last.checked = false;
+      else last.value = '';
+    });
+    visibleChildren = Math.max(1, visibleChildren - 1);
+    updateFamilyRows();
+  }
+
+  const Modal = {
+    open(html, lock) { $('modalBox').innerHTML = html; $('modal').dataset.lock = lock ? '1' : ''; $('modal').classList.remove('hidden'); },
+    close() { $('modal').classList.add('hidden'); $('modalBox').innerHTML = ''; if (Modal.onClose) { const f = Modal.onClose; Modal.onClose = null; f(); } }
+  };
+
+  function showInsurance() {
+    Modal.open('<h3>🛡 Company Insurance</h3>' + (cfg.insuranceInfo || '<p>Details will be shared by HR.</p>') +
+      '<div style="text-align:right;margin-top:14px"><button onclick="Modal.close()">OK, got it</button></div>');
+  }
+
+  /* ---------------- ACCOUNT NUMBER CONFIRM ---------------- */
+  function checkAccountMatch() {
+    const a = $('accountNo').value.replace(/\s/g, ''), b = $('accountNoConfirm').value.replace(/\s/g, '');
+    const m = $('accMatch');
+    if (!b) { m.textContent = ''; m.className = 'match'; return; }
+    const ok = a === b;
+    m.textContent = ok ? '✓ Account numbers match' : (a.indexOf(b) === 0 ? '…keep typing' : '✗ Does not match');
+    m.className = 'match ' + (ok ? 'ok' : a.indexOf(b) === 0 ? '' : 'bad');
+    if (ok) $('accountNoConfirm').classList.remove('invalid');
+  }
+
+  /* ---------------- POLICY PER COMPANY ---------------- */
+  function renderPolicy() {
+    const company = field('company').value;
+    const p = (cfg.policies || {})[company];
+    $('policyFor').innerHTML = company
+      ? 'Rules &amp; Regulations of <b>' + esc(company) + '</b> - please read the full document before accepting.'
+      : 'Select your company in step 1 first.';
+    if (p) {
+      $('policyBox').innerHTML = '<iframe class="policy-frame" src="' + esc(p.url) + '"></iframe>' +
+        '<p class="hint"><a href="' + esc(p.open) + '" target="_blank">Open the policy in a new tab</a></p>';
+      $('policyAccept').disabled = false;
+    } else {
+      $('policyBox').innerHTML = '<p class="notice">' + (company ? 'The rules &amp; regulations for ' + esc(company) +
+        ' have not been uploaded yet. Please contact HR.' : 'Please select your company in step 1.') + '</p>';
+      $('policyAccept').checked = false;
+      $('policyAccept').disabled = true;
+    }
+  }
+
+  /* ---------------- CAPTCHA (railway-style image) ---------------- */
+  let captchaId = '', captchaOk = false, capTimer = null, captchaExpiryTimer = null;
+
+  async function loadCaptcha() {
+    if (!token) return;
+    clearTimeout(capTimer); clearTimeout(captchaExpiryTimer);
+    captchaOk = false; updateSubmitState();
+    $('capA').value = ''; $('capSt').textContent = ''; $('capImg').removeAttribute('src');
+    $('capCountdown').textContent = 'Loading…';
+    try {
+      const c = await run('newCaptcha', token);
+      captchaId = c.id;
+      $('capImg').src = c.image;
+      let left = 15;
+      $('capCountdown').textContent = 'Valid for ' + left + 's';
+      const tick = () => {
+        left--;
+        if (left <= 0) {
+          $('capCountdown').textContent = 'Expired';
+          captchaOk = false; updateSubmitState();
+          $('capSt').textContent = 'Expired - new CAPTCHA';
+          loadCaptcha();
+          return;
+        }
+        $('capCountdown').textContent = 'Valid for ' + left + 's';
+        captchaExpiryTimer = setTimeout(tick, 1000);
+      };
+      captchaExpiryTimer = setTimeout(tick, 1000);
+    } catch (e) { $('capCountdown').textContent = ''; $('capSt').textContent = e.message; }
+  }
+
+  function onCaptchaInput() {
+    $('capA').value = $('capA').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    captchaOk = false; updateSubmitState();
+    const a = $('capA').value.trim();
+    $('capSt').textContent = ''; $('capSt').style.color = '';
+    clearTimeout(capTimer);
+    if (!a) return;
+    capTimer = setTimeout(async () => {
+      $('capSt').textContent = 'Checking…';
+      try {
+        const r = await run('verifyCaptchaAnswer', token, captchaId, a);
+        if (a !== $('capA').value.trim()) return;
+        if (r.expired) { $('capSt').textContent = 'Expired - new CAPTCHA'; return loadCaptcha(); }
+        captchaOk = !!r.ok;
+        $('capSt').textContent = r.ok ? '✓ Correct' : 'Try again';
+        $('capSt').style.color = r.ok ? '#23804f' : '#b0322a';
+        updateSubmitState();
+      } catch (e) { $('capSt').textContent = e.message; }
+    }, 250);
+  }
+
+  function updateSubmitState() {
+    if (currentStep === LAST_STEP) {
+      $('submitBtn').disabled = !captchaOk;
+      $('submitBtn').title = captchaOk ? '' : 'Solve the CAPTCHA first';
+    }
+  }
+
+  /* ================= PROGRESS DIALOG ================= */
+  // Busy.open(title, sub)  -> spinner + progress bar in the middle of the screen
+  // Busy.set(pct, sub)     -> real progress (0-100)
+  // Busy.fake(ms, stages)  -> smooth estimated progress while waiting for the server
+  // Busy.ok(title, sub)    -> green tick, closes by itself
+  // Busy.fail(title, sub)  -> red cross + OK button
+  const Busy = {
+    pct: 0, timer: null, closeTimer: null,
+    el: id => document.getElementById(id),
+    open(title, sub) {
+      clearTimeout(this.closeTimer); this.stop();
+      this.el('busyIco').innerHTML = '<div class="spinner"></div>';
+      this.el('busyTitle').textContent = title || 'Please wait';
+      this.el('busySub').textContent = sub || '';
+      this.el('busyBarWrap').classList.remove('hidden');
+      this.el('busyBtn').classList.add('hidden');
+      this.pct = 0; this.set(0);
+      this.el('busy').classList.remove('hidden');
+    },
+    set(pct, sub) {
+      this.pct = Math.max(0, Math.min(100, pct));
+      this.el('busyFill').style.width = this.pct + '%';
+      this.el('busyPct').textContent = Math.round(this.pct) + '%';
+      if (sub != null) this.el('busySub').textContent = sub;
+    },
+    // stages: [[pctFrom, 'text'], ...]
+    fake(expectedMs, stages, from, to) {
+      this.stop();
+      const start = Date.now(), a = from == null ? this.pct : from, b = to || 95;
+      this.timer = setInterval(() => {
+        const t = (Date.now() - start) / (expectedMs || 4000);
+        const p = a + (b - a) * (1 - Math.exp(-2.2 * t));
+        let sub = null;
+        (stages || []).forEach(s => { if (p >= s[0]) sub = s[1]; });
+        this.set(p, sub);
+      }, 120);
+    },
+    stop() { clearInterval(this.timer); this.timer = null; },
+    ok(title, sub, ms) {
+      this.stop(); this.set(100);
+      this.el('busyIco').innerHTML = '<div class="busy-done">✓</div>';
+      this.el('busyTitle').textContent = title || 'Done';
+      this.el('busySub').textContent = sub || '';
+      this.closeTimer = setTimeout(() => this.close(), ms || 1600);
+    },
+    fail(title, sub) {
+      this.stop();
+      this.el('busyIco').innerHTML = '<div class="busy-err">!</div>';
+      this.el('busyTitle').textContent = title || 'Something went wrong';
+      this.el('busySub').textContent = sub || '';
+      this.el('busyBarWrap').classList.add('hidden');
+      this.el('busyBtn').classList.remove('hidden');
+    },
+    close() { this.stop(); clearTimeout(this.closeTimer); this.el('busy').classList.add('hidden'); }
+  };
+
+  // Runs a server call inside the dialog.
+  async function withBusy(title, fn, opts) {
+    opts = opts || {};
+    Busy.open(title, opts.sub || (opts.stages && opts.stages[0] && opts.stages[0][1]) || '');
+    Busy.fake(opts.ms || 4000, opts.stages, 3, 95);
+    try {
+      const r = await fn();
+      if (opts.okTitle !== false) Busy.ok(opts.okTitle || 'Done', opts.okSub || '', opts.okMs);
+      else Busy.close();
+      return r;
+    } catch (e) {
+      Busy.fail(opts.failTitle || 'Could not complete', e.message);
+      throw e;
+    }
+  }
+
+  /* ---------------- UPLOADS + CHECKLIST ---------------- */
+
+  let photoPreview = '';   // local preview of the photo picked in this session
+
+  function renderUploads() {
+    renderUploadCards($('uploadList'), cfg.uploadDocs, 'uploadMessage');
+    renderChecklist('checklistBody');
+  }
+
+  function uploadCardHtml(d, files) {
+    const rev = (state.reviews || {})[d.key] || {};
+    let html =
+      '<div class="upload-head"><div><b>' + esc(d.label) + (d.required ? ' <span style="color:#c0392b">*</span>' : '') + '</b>' +
+      '<div class="hint">' + esc(d.hint) + ' · max ' + limitText(d) + (d.multiple ? ' · you can add multiple files' : '') + '</div></div>' +
+      (d.selfie
+        ? '<button class="ghost" type="button" data-camera>' + (files.length ? '📷 Retake live photo' : '📷 Take live photo') + '</button>'
+        : '<span class="filebtn"><button class="ghost" type="button">' + (files.length && !d.multiple ? 'Replace file' : 'Choose file') + '</button>' +
+          '<input type="file" accept="' + d.mimes.join(',') + '"' + (d.multiple ? ' multiple' : '') + '></span>') + '</div>';
+
+    if (d.selfie) {
+      html += '<div class="photo-rules">' +
+        (selfiePreview ? '<img class="photo-prev" src="' + selfiePreview + '">' : '<div class="photo-sample">📷</div>') +
+        '<div><b>Live photo - take it now with your camera</b><ul>' +
+        '<li>Stand in <b>bright natural light</b> (near a window / daylight)</li>' +
+        '<li><b>Full face clearly visible</b> - look straight at the camera, no cap, mask or sunglasses</li>' +
+        '<li>Only you in the photo, face inside the oval guide</li></ul></div></div>';
+    }
+
+    if (rev.status === cfg.review.RESUBMIT) {
+      html += '<div class="rev-note">↻ HR asked you to re-upload: ' + esc(rev.reason || 'please upload a correct file') + '</div>';
+    }
+
+    if (d.photo) {
+      const pr = cfg.photoRules;
+      html += '<div class="photo-rules">' +
+        (photoPreview ? '<img class="photo-prev" src="' + photoPreview + '">' : '<div class="photo-sample">👤</div>') +
+        '<div><b>Passport photo guidelines</b><ul>' +
+        '<li>Recent colour photo, <b>plain white or light background</b></li>' +
+        '<li>Face clearly visible, looking straight, no cap / sunglasses</li>' +
+        '<li>Portrait (taller than wide), head and shoulders only - no group or full-body photo</li>' +
+        '<li>JPG or PNG, at least ' + pr.minWidth + ' × ' + pr.minHeight + ' px (reduced to under 1 MB automatically)</li></ul></div></div>';
+    }
+
+    html += '<div class="hint" data-status></div>' +
+      '<ul class="files">' + files.map(f =>
+        '<li><a href="' + esc(f.url) + '" target="_blank">✓ ' + esc(f.name) + '</a>' +
+        '<button class="danger" type="button" data-remove="' + esc(f.id) + '">Remove</button></li>').join('') + '</ul>';
+    return html;
+  }
+
+  function renderUploadCards(box, docs, msgId) {
+    box.innerHTML = '';
+    docs.forEach(d => {
+      const files = state.docs[d.key] || [];
+      const card = document.createElement('div');
+      card.className = 'upload';
+      card.innerHTML = uploadCardHtml(d, files);
+      const fileInput = card.querySelector('input[type=file]');
+      if (fileInput) fileInput.addEventListener('change', e => handleFiles(d, Array.from(e.target.files), card, msgId));
+      const camBtn = card.querySelector('[data-camera]');
+      if (camBtn) camBtn.addEventListener('click', () => openCamera(d, card, msgId));
+      card.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => removeFile(d, b.dataset.remove, b, msgId)));
+      box.appendChild(card);
+    });
+  }
+
+  function refreshAfterUpload() {
+    if (state.status === cfg.status.RESUBMIT) showStatus();
+    else renderUploads();
+  }
+
+  let selfiePreview = '';
+  const limitBytes = d => ((d.photo || d.selfie) ? (cfg.photoRules.maxKb || 1024) : (cfg.maxFileKb || 500)) * 1024;
+  const limitText = d => { const kb = limitBytes(d) / 1024; return kb >= 1024 ? (kb / 1024) + ' MB' : kb + ' KB'; };
+
+  function blobToDataUrl(b) {
+    return new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsDataURL(b); });
+  }
+
+  function loadImage(src) {
+    return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => rej(new Error('Could not read this image.')); img.src = src; });
+  }
+
+  // Shrinks a photo (JPEG) until it fits under maxBytes, keeping it readable.
+  async function compressImage(file, maxBytes) {
+    const img = await loadImage(await blobToDataUrl(file));
+    let dim = Math.min(2000, Math.max(img.naturalWidth, img.naturalHeight));
+    for (let round = 0; round < 8; round++) {
+      const scale = Math.min(1, dim / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      for (const q of [0.85, 0.72, 0.6]) {
+        const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+        if (blob && blob.size <= maxBytes) {
+          return new File([blob], String(file.name || 'photo').replace(/\.[a-z0-9]+$/i, '') + '.jpg', { type: 'image/jpeg' });
+        }
+      }
+      dim = Math.round(dim * 0.75);
+    }
+    throw new Error('Photo could not be reduced enough - please use a smaller photo.');
+  }
+
+  /* ---------- live photo (camera) ---------- */
+  let camStream = null;
+
+  function stopCamera() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
+
+  function brightnessOf(canvas) {
+    const s = document.createElement('canvas'); s.width = 48; s.height = 48;
+    const ctx = s.getContext('2d'); ctx.drawImage(canvas, 0, 0, 48, 48);
+    const d = ctx.getImageData(0, 0, 48, 48).data; let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    return sum / (d.length / 4);
+  }
+
+  async function openCamera(doc, card, msgId) {
+    if (!(await ensureSession(msgId || 'uploadMessage'))) return;
+    const cameraUnavailable = () => {
+      Modal.close();
+      msg(msgId || 'uploadMessage', 'Live photo capture is not available in this browser. Please open the portal in Chrome or Safari and allow camera access. Uploading an existing image is not permitted for the live photo.', 'err');
+    };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return cameraUnavailable();
+
+    Modal.open('<h3>📷 Live Photo</h3>' +
+      '<div class="cam-wrap"><video id="camVideo" autoplay playsinline muted></video><div class="cam-oval"></div></div>' +
+      '<div class="cam-tips">Bright natural light · full face inside the oval · look straight at the camera</div>' +
+      '<div class="msg" id="camMsg" style="color:#b0322a;font-weight:600;font-size:13.5px"></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px">' +
+        '<button class="ghost" onclick="Modal.close()">Cancel</button>' +
+        '<button id="camShot">📸 Capture</button></div>', true);
+    Modal.onClose = stopCamera;
+
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+    } catch (e) {
+      cameraUnavailable();
+      return;
+    }
+    const v = $('camVideo'); v.srcObject = camStream;
+
+    $('camShot').onclick = async () => {
+      if (!v.videoWidth) return;
+      const c = document.createElement('canvas');
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      const ctx = c.getContext('2d');
+      ctx.translate(c.width, 0); ctx.scale(-1, 1);            // un-mirror
+      ctx.drawImage(v, 0, 0, c.width, c.height);
+      const light = brightnessOf(c);
+      if (light < (cfg.photoRules.minBrightness || 95)) {
+        $('camMsg').textContent = '⚠ Too dark (' + Math.round(light) + '/255). Move to bright natural light (near a window) and try again.';
+        return;
+      }
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+      const file = new File([blob], 'Live Photo.jpg', { type: 'image/jpeg' });
+      file.__camera = true;   // only camera captures are accepted for the live photo
+      Modal.close();
+      handleFiles(doc, [file], card, msgId);
+    };
+  }
+
+  // Brightness check for photos taken with the phone camera app.
+  async function checkSelfieFile(f) {
+    try {
+      const img = await loadImage(await blobToDataUrl(f));
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      const light = brightnessOf(c);
+      if (light < (cfg.photoRules.minBrightness || 95)) return 'The photo is too dark. Please take it again in bright natural light with your full face visible.';
+      return '';
+    } catch (e) { return e.message; }
+  }
+
+  // Checks size, resolution and portrait shape of the passport photo.
+  function checkPhoto(file) {
+    const pr = cfg.photoRules;
+    return new Promise(resolve => {
+      if (['image/jpeg', 'image/png'].indexOf(file.type) < 0) return resolve({ err: 'Passport photo must be a JPG or PNG image.' });
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth, h = img.naturalHeight, ratio = w / h;
+          if (w < pr.minWidth || h < pr.minHeight) return resolve({ err: 'Photo is too small (' + w + '×' + h + ' px). Use a clearer photo of at least ' + pr.minWidth + '×' + pr.minHeight + ' px.' });
+          if (ratio < pr.minRatio || ratio > pr.maxRatio) return resolve({ err: 'This does not look like a passport-size photo (' + w + '×' + h + ' px). Please crop it to a portrait passport photo - head and shoulders, taller than wide.' });
+          resolve({ preview: String(r.result) });
+        };
+        img.onerror = () => resolve({ err: 'Could not read this image. Please use a JPG or PNG photo.' });
+        img.src = String(r.result);
+      };
+      r.readAsDataURL(file);
+    });
+  }
+
+  function readBase64(file, onProgress) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+      r.onload = () => resolve(String(r.result).split(',')[1]);
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function handleFiles(doc, files, card, msgId) {
+    msgId = msgId || 'uploadMessage';
+    if (!(await ensureSession(msgId))) return;
+    card.querySelectorAll('input,button').forEach(x => x.disabled = true);
+    msg(msgId, '');
+    let failed = false, done = 0;
+    const n = files.length;
+    const errors = [];
+    Busy.open('Uploading ' + doc.label, '');
+
+    for (let i = 0; i < n; i++) {
+      const file = files[i];
+      const label = (n > 1 ? 'File ' + (i + 1) + ' of ' + n + ': ' : '') + file.name;
+      const base = i / n * 100, span = 100 / n;
+      let file2 = file;
+      if (doc.mimes.indexOf(file.type) < 0 && !(doc.selfie && /^image\//.test(file.type))) {
+        errors.push(file.name + ': only ' + doc.hint + ' allowed for ' + doc.label + '.'); failed = true;
+        continue;
+      }
+      let preview = '';
+      if (doc.photo) {
+        Busy.set(base + span * 0.05, 'Checking photo size and shape…');
+        const chk = await checkPhoto(file);
+        if (chk.err) { errors.push(chk.err); failed = true; continue; }
+        preview = chk.preview;
+      }
+      const limit = limitBytes(doc);
+      if (doc.selfie && !/^image\/(jpeg|png|webp)$/.test(file.type)) {     // e.g. iPhone HEIC -> JPEG
+        try { file2 = await compressImage(file, limit); }
+        catch (e) { errors.push('Could not read this photo - please take it again.'); failed = true; continue; }
+      }
+      if (file2.size > limit) {
+        if (/^image\/(jpeg|png|webp)$/.test(file.type)) {
+          Busy.set(base + span * 0.1, 'Reducing photo size to under ' + limitText(doc) + '…');
+          try { file2 = await compressImage(file2, limit); }
+          catch (e) { errors.push(file.name + ': ' + e.message); failed = true; continue; }
+        } else {
+          errors.push(file.name + ' is ' + Math.round(file.size / 1024) + ' KB - the limit is ' + limitText(doc) +
+            '. Please compress the PDF (e.g. "Compress PDF" on ilovepdf.com / smallpdf.com) or upload a photo of it instead.');
+          failed = true; continue;
+        }
+      }
+      if (doc.selfie) selfiePreview = await blobToDataUrl(file2);
+      try {
+        const data = await readBase64(file2, f => Busy.set(base + span * 0.25 * f, 'Reading ' + label));
+        // server upload: estimated time grows with file size
+        const mb = file2.size / 1048576;
+        Busy.fake(1800 + mb * 1500, [[0, 'Uploading ' + label], [base + span * 0.8, 'Saving to your documents folder…']], base + span * 0.25, base + span * 0.95);
+        state.docs[doc.key] = await run('uploadJoiningDocument', token, doc.key, { name: file2.name || file.name, mimeType: file2.type || file.type, data: data, captured: !!(doc.selfie && file.__camera) });
+        Busy.stop(); Busy.set(base + span);
+        done++;
+        if (preview) photoPreview = preview;
+        if (state.status === cfg.status.RESUBMIT) state.reviews[doc.key] = { status: cfg.review.RESUBMITTED, reason: '' };
+      } catch (e) {
+        Busy.stop();
+        errors.push(file.name + ': ' + e.message); failed = true;
+      }
+    }
+
+    refreshAfterUpload();
+    if (failed) {
+      Busy.fail(done ? done + ' of ' + n + ' uploaded' : 'Upload failed', errors.join('\n'));
+      msg(msgId, errors.join('\n'), 'err');
+    } else {
+      Busy.ok(n > 1 ? n + ' files uploaded' : 'Uploaded', doc.label + ' saved successfully.');
+    }
+  }
+
+  async function removeFile(doc, fileId, btn, msgId) {
+    btn.disabled = true;
+    try {
+      state.docs[doc.key] = await withBusy('Removing file', () => run('removeJoiningDocument', token, doc.key, fileId),
+        { ms: 1500, okTitle: 'File removed', okMs: 900 });
+      refreshAfterUpload();
+    } catch (e) {
+      btn.disabled = false;
+    }
+  }
+
+  function renderChecklist(tbodyId) {
+    const R = cfg.review;
+    $(tbodyId).innerHTML = cfg.uploadDocs.map((d, i) => {
+      const n = (state.docs[d.key] || []).length;
+      const r = (state.reviews || {})[d.key] || {};
+      const up = n
+        ? '<span class="badge b-ok">✓ Uploaded' + (n > 1 ? ' (' + n + ')' : '') + '</span>'
+        : (d.required ? '<span class="badge b-no">✗ Not uploaded</span>' : '<span class="badge b-opt">Optional</span>');
+      const hr = !n ? '<span class="hint">-</span>'
+        : r.status === R.APPROVED ? '<span class="badge b-ok">✓ Verified</span>'
+        : r.status === R.RESUBMIT ? '<span class="badge b-no">↻ Re-upload needed</span><div class="hint">' + esc(r.reason) + '</div>'
+        : r.status === R.RESUBMITTED ? '<span class="badge b-off">Re-uploaded - HR checking</span>'
+        : '<span class="badge b-opt">Pending HR check</span>';
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(d.label) + '</td><td>' + up + '</td><td>' + hr + '</td></tr>';
+    }).join('');
+  }
+
+  /* ---------------- SIGNATURE ---------------- */
+
+  function initSignature() {
+    const c = $('sigPad');
+    if (c.dataset.ready) return;
+    c.dataset.ready = '1';
+    c.width = c.offsetWidth || 600;
+    c.height = 160;
+    const ctx = c.getContext('2d');
+    const reset = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); hasSignature = false; };
+    reset();
+    c._reset = reset;
+
+    let drawing = false;
+    const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+
+    c.addEventListener('pointerdown', e => {
+      drawing = true;
+      c.setPointerCapture(e.pointerId);
+      const [x, y] = pos(e);
+      ctx.beginPath(); ctx.moveTo(x, y);
+    });
+    c.addEventListener('pointermove', e => {
+      if (!drawing) return;
+      const [x, y] = pos(e);
+      ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1d2b30';
+      ctx.lineTo(x, y); ctx.stroke();
+      hasSignature = true;
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => c.addEventListener(ev, () => { drawing = false; }));
+  }
+
+  function clearSignature() {
+    const c = $('sigPad');
+    if (c._reset) c._reset();
+  }
+
+  /* ---------------- SUBMIT ---------------- */
+
+  async function submitForm() {
+    for (let s = 0; s <= LAST_STEP; s++) {
+      const errs = validateStep(s);
+      if (errs.length) {
+        goStep(s);
+        return msg('formMessage', errs.join('\n'), 'err');
+      }
+    }
+    const correcting = state.status === cfg.status.CORRECTION;
+    if (!confirm(editMode ? 'Save your updated details?' : correcting ? 'Submit your corrected form?' : 'Submit your joining form? You will not be able to edit it after submission.')) return;
+
+    $('submitBtn').disabled = true;
+    msg('formMessage', '');
+    try {
+      const res = await withBusy(correcting ? 'Submitting corrections' : 'Submitting your joining form', () =>
+        run('submitJoiningForm', token, collectForm(), $('sigPad').toDataURL('image/png'), true, true, captchaId, $('capA').value.trim()), {
+          ms: 7000,
+          stages: [[0, 'Checking your details…'], [25, 'Saving your form…'], [50, 'Saving your signature…'],
+                   [70, 'Organising your documents…'], [85, 'Notifying HR…']],
+          okTitle: 'Form submitted', okSub: 'Thank you!', okMs: 1500,
+          failTitle: 'Form not submitted'
+        });
+      editMode = false;
+      captchaId = ''; captchaOk = false;
+      $('policyAccept').checked = false; $('declAccept').checked = false; clearSignature();
+      applyState(Object.assign(res, { token: token }));
+    } catch (e) {
+      loadCaptcha();   // the old question is used up on the server
+      msg('formMessage', e.message, 'err');
+    } finally {
+      $('submitBtn').disabled = false;
+    }
+  }
+
+
+  /* ---------------- STATUS (WAITING FOR HR) ---------------- */
+
+  function showStatus() {
+    const emails = esc([state.data.officeEmail, state.data.personalEmail].filter(x => x && x !== 'NA').join(' and ') || state.email);
+    const isResubmit = state.status === cfg.status.RESUBMIT;
+    const existing = state.employeeType === cfg.empType.EXISTING;
+    const on = state.submittedAt ? ' on <b>' + esc(state.submittedAt) + '</b>' : '';
+    $('statusIcon').textContent = isResubmit ? '!' : '✓';
+    $('thanksCard').classList.toggle('warn', isResubmit);
+    $('statusTitle').textContent = isResubmit ? 'Action needed, ' + (state.data.name || '') : 'Thank you for your submission!';
+    $('statusText').innerHTML = isResubmit
+      ? 'HR has checked your documents and needs some of them <b>uploaded again</b>. Upload the corrected files below and submit.'
+      : state.status === cfg.status.DATA_COLLECTED
+        ? 'Your details' + on + ' have been verified by HR. Thank you - nothing more is needed from you.'
+      : existing
+        ? 'Your details were submitted' + on + '. HR will check them and contact you only if something needs correction.<br>You can close this page now.'
+        : 'Your joining form was submitted' + on + '.<br>HR will now check your documents. If anything needs correction you will get an email. ' +
+          'Once everything is verified, your training link and department SOPs will be sent to <b>' + emails + '</b>.<br>You can close this page now.';
+    $('statusChecklistCard').classList.toggle('hidden', !isResubmit);
+
+    $('resubmitCard').classList.toggle('hidden', !isResubmit);
+    if (isResubmit) {
+      const R = cfg.review;
+      const flagged = cfg.uploadDocs.filter(d => [R.RESUBMIT, R.RESUBMITTED].indexOf((state.reviews[d.key] || {}).status) >= 0);
+      renderUploadCards($('resubmitList'), flagged, 'resubmitMessage');
+      const left = flagged.filter(d => state.reviews[d.key].status === R.RESUBMIT).length;
+      $('resubmitBtn').disabled = left > 0;
+      $('resubmitBtn').textContent = left ? 'Upload ' + left + ' more document' + (left > 1 ? 's' : '') + ' to submit' : 'Submit Documents';
+    }
+    renderChecklist('statusChecklistBody');
+    show('statusSection');
+    ['formSection', 'topMsgCard'].forEach(id => $(id) && $(id).classList.add('hidden'));
+    window.scrollTo(0, 0);
+    renderUpdateCard();
+  }
+
+  async function sendResubmission() {
+    $('resubmitBtn').disabled = true;
+    msg('resubmitMessage', '');
+    try {
+      const s = await withBusy('Submitting documents', () => run('submitResubmission', token), {
+        ms: 3500, stages: [[0, 'Checking your re-uploaded documents…'], [55, 'Notifying HR…']],
+        okTitle: 'Documents submitted', okSub: 'HR will check them again.', okMs: 2000, failTitle: 'Not submitted'
+      });
+      s.token = token;
+      applyState(s);
+      msg('statusText', '');
+      $('statusText').innerHTML = '<b style="color:#23804f">✓ Documents submitted.</b> HR will check them again. You will receive your training link once everything is verified.';
+    } catch (e) {
+      msg('resubmitMessage', e.message, 'err');
+      $('resubmitBtn').disabled = false;
+    }
+  }
+
+  /* ---------------- UPDATE REQUEST ---------------- */
+
+  function renderUpdateCard() {
+    const r = state.updateRequest || {};
+    const R = cfg.updateReq;
+    let html = '';
+
+    if (r.status === R.PENDING) {
+      html = '<p class="notice">Your request was sent to HR on <b>' + esc(r.requestedAt) + '</b> and is waiting for approval.</p>' +
+        '<p class="sub">Your request: ' + esc(r.reason) + '</p>' +
+        '<button class="ghost" onclick="cancelUpdate(this)">Cancel Request</button>';
+    } else if (r.status === R.APPROVED) {
+      html = '<p class="notice" style="background:#e6f5ec;border-color:#a9dcbf">HR approved your request' +
+        (r.actionAt ? ' on <b>' + esc(r.actionAt) + '</b>' : '') + '. You can now edit your details.' +
+        (r.hrNote ? '<br>HR note: ' + esc(r.hrNote) : '') + '</p>' +
+        '<button onclick="enterEdit()">✏ Edit My Details</button>';
+    } else {
+      if (r.status === R.REJECTED) {
+        html += '<p class="notice">Your last request was not approved' + (r.hrNote ? ': ' + esc(r.hrNote) : '.') + '</p>';
+      } else if (r.status === R.COMPLETED) {
+        html += '<p class="sub">Your last update was saved on ' + esc(r.actionAt || '') + '.</p>';
+      }
+      html += '<p class="sub">Tell HR which details you want to change (e.g. new mobile number, address, bank account). ' +
+        'Once HR approves, you can edit the form here.</p>' +
+        '<textarea id="updateReason" placeholder="What do you want to update and why?"></textarea>' +
+        '<div style="margin-top:10px"><button onclick="sendUpdateRequest(this)">Send Request to HR</button></div>';
+    }
+
+    $('updateBody').innerHTML = html;
+    msg('updateMessage', '');
+    $('updateCard').classList.remove('hidden');
+  }
+
+  async function sendUpdateRequest(btn) {
+    const reason = $('updateReason').value.trim();
+    if (!reason) return msg('updateMessage', 'Please write what you want to update.', 'err');
+    btn.disabled = true;
+    try {
+      state = await withBusy('Sending request to HR', () => run('requestDetailsUpdate', token, reason), {
+        ms: 2500, okTitle: 'Request sent', okSub: 'HR will review it. You will get an email when they decide.'
+      });
+      renderUpdateCard();
+      msg('updateMessage', 'Request sent to HR.', 'ok');
+    } catch (e) { msg('updateMessage', e.message, 'err'); btn.disabled = false; }
+  }
+
+  async function cancelUpdate(btn) {
+    btn.disabled = true;
+    try { state = await run('cancelDetailsUpdate', token); renderUpdateCard(); }
+    catch (e) { msg('updateMessage', e.message, 'err'); btn.disabled = false; }
+  }
+
+  async function enterEdit() {
+    msg('updateMessage', 'Opening your form...');
+    try {
+      const s = await run('getPortalState', token);
+      s.token = token;
+      if (!s.editUnlocked) { state = s; renderUpdateCard(); return msg('updateMessage', 'Editing is no longer unlocked.', 'err'); }
+      editMode = true;
+      applyState(s);
+    } catch (e) { msg('updateMessage', e.message, 'err'); }
+  }
+
+  function exitEdit() {
+    editMode = false;
+    applyState(state);
+  }
+
+  /* ---------------- TRAINING (watch-to-complete player) ---------------- */
+  // A video is marked complete ONLY after it has been played to the end.
+  // Skipping ahead is blocked (the player jumps back), speed is locked to 1x,
+  // and the video pauses when the employee switches tab. Progress is saved
+  // every few seconds so the employee can resume later.
+
+  let trainingData = null;
+  let player = null;        // the one open player
+  let ytReady = null;
+
+  async function loadTraining(quiet) {
+    try {
+      trainingData = await run('getJoiningTrainingData', token);
+      renderTraining();
+      if (!quiet) { show('trainingSection'); renderUpdateCard(); }
+      preloadAll();
+    } catch (e) {
+      show('topMsgCard');
+      msg('topMessage', e.message, 'err');
+    }
+  }
+
+  const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const watchPct = v => v.status === 'Completed' ? 100 : v.duration ? Math.min(99, Math.round(v.watched / v.duration * 100)) : 0;
+
+  function renderStats() {
+    const data = trainingData;
+    data.completed = data.videos.filter(v => v.status === 'Completed').length;
+    data.pending = data.total - data.completed;
+    data.allCompleted = data.total > 0 && data.completed === data.total;
+    $('total').textContent = data.total;
+    $('completed').textContent = data.completed;
+    $('pending').textContent = data.pending;
+    const percent = data.total ? data.completed / data.total * 100 : 0;
+    $('progressBar').style.width = percent + '%';
+    $('progressText').textContent = Math.round(percent) + '% training completed';
+    if (data.allCompleted) msg('trainingMessage', '🎉 Congratulations! You have completed all training videos.', 'ok');
+    else if (!data.total) msg('trainingMessage', 'No training videos have been added yet. Please contact HR.');
+    else msg('trainingMessage', '');
+  }
+
+  function videoMeta(v) {
+    if (v.status === 'Completed') return '<span class="badge b-ok">✓ Completed</span>';
+    if (v.status === 'Watched') return '<span class="badge b-off">✓ Watched - confirm to complete</span>';
+    if (v.watched > 0) return '<span class="badge b-off">▶ ' + watchPct(v) + '% watched · resume at ' + fmtT(v.watched) + '</span>';
+    return '<span class="badge b-opt">Not started</span>' + (v.duration ? ' <span class="hint">' + fmtT(v.duration) + '</span>' : '');
+  }
+
+  function renderTraining() {
+    closePlayer(true);
+    const data = trainingData;
+    $('welcome').textContent = 'Welcome, ' + (data.employee.name || '') + (data.employee.department ? ' · ' + data.employee.department : '');
+    $('sopCard').classList.toggle('hidden', !data.sops.length);
+    $('sopList').innerHTML = data.sops.map(s =>
+      '<li><a href="' + esc(s.link) + '" target="_blank">' + esc(s.title) + '</a>' + (s.notes ? ' - ' + esc(s.notes) : '') + '</li>').join('');
+
+    $('videoList').innerHTML = data.videos.map((v, i) =>
+      '<div class="video" data-id="' + esc(v.id) + '">' +
+        '<div class="vhead"><div class="vnum' + (v.status === 'Completed' ? ' done' : '') + '">' + (v.status === 'Completed' ? '✓' : i + 1) + '</div>' +
+        '<div class="vt"><b>' + esc(v.name) + '</b><div class="vmeta">' + videoMeta(v) + '</div>' +
+          (v.youtubeId ? '' : '<div class="vdl">' + dlLabel(v.id) + '</div>') + '</div>' +
+        (v.status === 'Watched'
+          ? '<button class="ok-btn" onclick="confirmVideo(\'' + esc(v.id) + '\')">✓ Confirm completion</button>'
+          : '<button class="' + (v.status === 'Completed' ? 'ghost' : '') + '" onclick="openPlayer(\'' + esc(v.id) + '\')">' +
+            (v.status === 'Completed' ? '↺ Watch again' : v.watched > 0 ? '▶ Resume' : '▶ Watch') + '</button>') + '</div>' +
+        '<div class="vprog"><div style="width:' + watchPct(v) + '%"></div></div>' +
+        '<div class="player hidden"></div>' +
+        '<div class="skipwarn hidden">⏩ Skipping ahead is not allowed - please watch the full video.</div>' +
+      '</div>').join('');
+    renderStats();
+  }
+
+  function cardOf(id) { return document.querySelector('.video[data-id="' + id + '"]'); }
+
+  // After a video is fully watched: "I watched & understood" + captcha -> Completed.
+  async function confirmVideo(id) {
+    const v = trainingData.videos.find(x => x.id === id);
+    Modal.open('<h3>✓ Confirm: ' + esc(v.name) + '</h3>' +
+      '<p>You have watched this video fully. Please confirm that you have <b>watched and understood</b> it. ' +
+      'This is recorded with the date and time.</p>' +
+      '<label class="tick" style="display:flex;margin:10px 0"><input type="checkbox" id="vcAgree"> I have watched and understood this training video.</label>' +
+      '<div class="captcha"><b>CAPTCHA</b><img id="vcImg" alt="CAPTCHA image">' +
+        '<input id="vcA" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type the CAPTCHA">' +
+        '<button type="button" class="ghost" id="vcNew" title="Refresh CAPTCHA">↻</button>' +
+        '<span class="countdown" id="vcCount"></span></div>' +
+      '<div class="msg" id="vcMsg" style="color:#b0322a;font-weight:600;font-size:13.5px;margin-top:8px"></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">' +
+        '<button class="ghost" onclick="Modal.close()">Later</button><button id="vcBtn">Confirm &amp; complete</button></div>', true);
+
+    let cap = null, timer = null;
+    const stop = () => clearTimeout(timer);
+    const load = async () => {
+      stop(); $('vcA').value = ''; $('vcImg').removeAttribute('src'); $('vcCount').textContent = 'Loading…';
+      try {
+        cap = await run('newCaptcha', token);
+        if (!$('vcImg')) return;
+        $('vcImg').src = cap.image;
+        let left = cap.expiresIn || 15;
+        $('vcCount').textContent = 'Valid for ' + left + 's';
+        const tick = () => {
+          if (!$('vcCount')) return;
+          if (--left <= 0) { $('vcMsg').textContent = 'CAPTCHA expired - new one loaded.'; return load(); }
+          $('vcCount').textContent = 'Valid for ' + left + 's';
+          timer = setTimeout(tick, 1000);
+        };
+        timer = setTimeout(tick, 1000);
+      } catch (e) { $('vcCount').textContent = ''; $('vcMsg').textContent = e.message; }
+    };
+    Modal.onClose = stop;
+    $('vcNew').onclick = load;
+    $('vcA').addEventListener('input', () => { $('vcA').value = $('vcA').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+    load();
+
+    $('vcBtn').onclick = async () => {
+      if (!$('vcAgree').checked) return ($('vcMsg').textContent = 'Please tick "I have watched and understood".');
+      if (!$('vcA').value.trim()) return ($('vcMsg').textContent = 'Please type the CAPTCHA.');
+      $('vcBtn').disabled = true; $('vcMsg').textContent = '';
+      try {
+        await run('confirmVideoWatched', token, id, cap && cap.id, $('vcA').value.trim());
+        stop();
+        v.status = 'Completed';
+        Modal.close();
+        renderTraining();
+        Busy.open('Saving');
+        Busy.ok('Video completed ✓', v.name + (trainingData.allCompleted ? '\n\n🎉 You have completed all training videos!' : ''), 2600);
+      } catch (e) {
+        $('vcMsg').textContent = e.message;
+        $('vcBtn').disabled = false;
+        load();
+      }
+    };
+  }
+
+
+  function refreshCard(v) {
+    const c = cardOf(v.id); if (!c) return;
+    c.querySelector('.vmeta').innerHTML = videoMeta(v);
+    c.querySelector('.vprog div').style.width = watchPct(v) + '%';
+  }
+
+  function loadYT() {
+    if (ytReady) return ytReady;
+    ytReady = new Promise(resolve => {
+      if (window.YT && window.YT.Player) return resolve();
+      window.onYouTubeIframeAPIReady = resolve;
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(s);
+    });
+    return ytReady;
+  }
+
+  async function openPlayer(id) {
+    closePlayer();
+    const v = trainingData.videos.find(x => x.id === id);
+    const card = cardOf(id), box = card.querySelector('.player');
+    box.innerHTML = ''; box.classList.remove('hidden');
+    card.classList.add('playing');
+    card.querySelector('.vhead button').classList.add('hidden');
+
+    const st = {
+      v: v, box: box, card: card,
+      free: v.status === 'Completed',          // completed videos can be re-watched freely
+      max: v.status === 'Completed' ? 0 : v.watched || 0,
+      saved: v.watched || 0, dur: v.duration || 0,
+      lastSave: Date.now(), timer: null, api: null, warnT: null
+    };
+    player = st;
+
+    const close = document.createElement('button');
+    close.className = 'ghost pclose'; close.textContent = '✕ Close video';
+    close.onclick = () => closePlayer();
+    card.appendChild(close);
+
+    if (v.youtubeId) await startYouTube(st);
+    else {
+      const ok = await startDrive(st);
+      if (!ok) return;
+    }
+    if (player === st) st.timer = setInterval(() => tick(st), 500);
+  }
+
+  async function startYouTube(st) {
+    await loadYT();
+    if (player !== st) return;
+    const holder = document.createElement('div');
+    st.box.appendChild(holder);
+    const yp = new YT.Player(holder, {
+      videoId: st.v.youtubeId, width: '100%', height: '100%',
+      playerVars: { rel: 0, modestbranding: 1, disablekb: 1, playsinline: 1, start: Math.floor(st.max) },
+      events: {
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.ENDED) onEnded(st);
+          if (e.data === YT.PlayerState.PAUSED) saveProgress(st);
+        },
+        onPlaybackRateChange: () => { if (!st.free && yp.getPlaybackRate() > 1) yp.setPlaybackRate(1); }
+      }
+    });
+    st.api = {
+      time: () => (yp.getCurrentTime ? yp.getCurrentTime() : 0),
+      dur: () => (yp.getDuration ? yp.getDuration() : 0),
+      seek: t => yp.seekTo(t, true),
+      playing: () => yp.getPlayerState && yp.getPlayerState() === 1,
+      pause: () => yp.pauseVideo && yp.pauseVideo(),
+      rate: () => (yp.getPlaybackRate ? yp.getPlaybackRate() : 1),
+      setRate: r => yp.setPlaybackRate(r),
+      destroy: () => { try { yp.destroy(); } catch (e) {} }
+    };
+  }
+
+  /* ---------- background video downloads ----------
+     All videos start downloading when the training page opens (one after
+     another, 4 pieces at a time). Each card shows its download %. Clicking
+     Watch on a ready video plays instantly. Finished downloads are also
+     saved in the browser (IndexedDB) so the next visit opens instantly. */
+
+  const DL = {};            // videoId -> { state, loaded, total, url, promise, err }
+  let busyFor = null;       // video the employee is waiting for (dialog open)
+  let preloadStarted = false;
+
+  const dlState = id => DL[id] || (DL[id] = { state: 'idle', loaded: 0, total: 0, url: '', promise: null, err: '' });
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64), arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  // --- browser storage (silently skipped if the browser does not allow it) ---
+  let idbP = null;
+  function idb() {
+    if (idbP) return idbP;
+    idbP = new Promise(res => {
+      try {
+        const r = indexedDB.open('joiningTrainingVideos', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('v');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return idbP;
+  }
+  async function idbGet(k) {
+    const db = await idb(); if (!db) return null;
+    return new Promise(res => {
+      try { const q = db.transaction('v').objectStore('v').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }
+      catch (e) { res(null); }
+    });
+  }
+  async function idbPut(k, val) {
+    const db = await idb(); if (!db) return;
+    try { db.transaction('v', 'readwrite').objectStore('v').put(val, k); } catch (e) {}
+  }
+
+  function dlLabel(id) {
+    const d = dlState(id);
+    const mb = x => (x / 1048576).toFixed(d.total < 10485760 ? 1 : 0);
+    if (d.state === 'ready') return '<span class="dl ok">✓ Ready to play</span>';
+    if (d.state === 'loading') return '<span class="dl">⬇ Downloading ' + (d.total ? Math.floor(d.loaded / d.total * 100) + '% · ' + mb(d.loaded) + '/' + mb(d.total) + ' MB' : '…') + '</span>';
+    if (d.state === 'queued') return '<span class="dl muted">⏳ Waiting to download</span>';
+    if (d.state === 'error') return '<span class="dl err">⚠ Download failed - click Watch to retry</span>';
+    return '';
+  }
+
+  function updateDl(id) {
+    const c = cardOf(id);
+    if (c) { const el = c.querySelector('.vdl'); if (el) el.innerHTML = dlLabel(id); }
+    if (busyFor === id) {
+      const d = dlState(id);
+      if (d.total) Busy.set(d.loaded / d.total * 100, 'Loading video… ' + (d.loaded / 1048576).toFixed(1) + ' of ' + (d.total / 1048576).toFixed(1) + ' MB');
+    }
+  }
+
+  function startDownload(v) {
+    const d = dlState(v.id);
+    if (d.promise) return d.promise;
+    d.state = 'loading'; d.err = ''; updateDl(v.id);
+    d.promise = (async () => {
+      try {
+        const cached = await idbGet(v.id);
+        if (cached && cached.size) {
+          d.url = URL.createObjectURL(cached); d.loaded = d.total = cached.size;
+          d.state = 'ready'; updateDl(v.id);
+          return d.url;
+        }
+        const first = await run('getVideoChunk', token, v.id, 0);
+        d.total = first.total;
+        const size = first.chunk || first.total;
+        const count = Math.max(1, Math.ceil(first.total / size));
+        const parts = new Array(count);
+        parts[0] = b64ToBytes(first.data);
+        d.loaded = parts[0].length; updateDl(v.id);
+
+        let next = 1;
+        const worker = async () => {
+          while (next < count) {
+            const i = next++;
+            let r, tries = 0;
+            while (true) {
+              try { r = await run('getVideoChunk', token, v.id, i); break; }
+              catch (e) { if (++tries >= 3) throw e; await new Promise(z => setTimeout(z, 1200 * tries)); }
+            }
+            parts[i] = b64ToBytes(r.data);
+            d.loaded += parts[i].length; updateDl(v.id);
+          }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
+
+        const blob = new Blob(parts, { type: first.mime || 'video/mp4' });
+        idbPut(v.id, blob);
+        d.url = URL.createObjectURL(blob);
+        d.state = 'ready'; updateDl(v.id);
+        return d.url;
+      } catch (e) {
+        d.state = 'error'; d.err = e.message; d.promise = null; updateDl(v.id);
+        throw e;
+      }
+    })();
+    return d.promise;
+  }
+
+  // Downloads every (non-YouTube) video in order: unfinished ones first.
+  async function preloadAll() {
+    if (preloadStarted) return;
+    preloadStarted = true;
+    const list = trainingData.videos.filter(v => !v.youtubeId);
+    const order = list.filter(v => v.status !== 'Completed').concat(list.filter(v => v.status === 'Completed'));
+    order.forEach(v => { const d = dlState(v.id); if (d.state === 'idle') { d.state = 'queued'; updateDl(v.id); } });
+    for (const v of order) {
+      try { await startDownload(v); } catch (e) { /* card shows the error; Watch retries */ }
+    }
+  }
+
+  // Watch clicked: use the downloaded copy, or wait for it with the dialog.
+  async function getVideoUrl(st) {
+    const d = dlState(st.v.id);
+    if (d.state === 'ready' && d.url) return d.url;
+    busyFor = st.v.id;
+    Busy.open('Loading video', st.v.name);
+    Busy.set(d.total ? d.loaded / d.total * 100 : 1, 'Loading video…');
+    try {
+      const url = await startDownload(st.v);   // joins the running download if already started
+      Busy.close();
+      return url;
+    } finally { busyFor = null; }
+  }
+
+  async function startDrive(st) {
+    let url;
+    try {
+      url = await getVideoUrl(st);
+    } catch (e) {
+      Busy.fail('Video could not be loaded', e.message);
+      if (player === st) st.box.innerHTML = '<div class="perr">⚠ This video could not be loaded.<br><span>' + esc(e.message) + '</span></div>';
+      return false;
+    }
+    if (player !== st) return false;   // closed while loading
+    const vid = document.createElement('video');
+    vid.controls = true; vid.playsInline = true; vid.preload = 'metadata';
+    vid.setAttribute('controlsList', 'nodownload noplaybackrate');
+    vid.disablePictureInPicture = true;
+    vid.oncontextmenu = e => e.preventDefault();
+    vid.src = url;
+    vid.addEventListener('loadedmetadata', () => {
+      st.dur = vid.duration;
+      if (st.max > 1 && st.max < vid.duration - 2) vid.currentTime = st.max;
+    });
+    vid.addEventListener('seeking', () => {
+      if (!st.free && vid.currentTime > st.max + 1) { vid.currentTime = st.max; skipWarn(st); }
+    });
+    vid.addEventListener('ratechange', () => { if (!st.free && vid.playbackRate > 1) vid.playbackRate = 1; });
+    vid.addEventListener('ended', () => onEnded(st));
+    vid.addEventListener('pause', () => saveProgress(st));
+    vid.addEventListener('error', () => {
+      st.box.innerHTML = '<div class="perr">⚠ This video format cannot be played in your browser.<br><span>Please ask HR to upload it as MP4 (H.264) or add a YouTube link.</span></div>';
+    });
+    st.box.appendChild(vid);
+    vid.play().catch(() => {});
+    st.api = {
+      time: () => vid.currentTime, dur: () => vid.duration || 0,
+      seek: t => { vid.currentTime = t; },
+      playing: () => !vid.paused && !vid.ended,
+      pause: () => vid.pause(),
+      rate: () => vid.playbackRate, setRate: r => { vid.playbackRate = r; },
+      destroy: () => { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+    };
+    return true;
+  }
+
+  function tick(st) {
+    if (!st.api || player !== st) return;
+    const t = st.api.time(), d = st.api.dur();
+    if (d && isFinite(d)) st.dur = d;
+    if (!st.free) {
+      if (t > st.max + 2.5) { st.api.seek(st.max); skipWarn(st); return; }   // jumped ahead
+      if (st.api.playing()) st.max = Math.max(st.max, t);
+      if (st.api.rate() > 1) st.api.setRate(1);
+      st.v.watched = Math.max(st.v.watched || 0, Math.floor(st.max));
+      if (st.dur) st.v.duration = Math.floor(st.dur);
+      refreshCard(st.v);
+      if (Date.now() - st.lastSave > 15000) saveProgress(st);
+    }
+  }
+
+  function skipWarn(st) {
+    const w = st.card.querySelector('.skipwarn');
+    w.classList.remove('hidden');
+    clearTimeout(st.warnT);
+    st.warnT = setTimeout(() => w.classList.add('hidden'), 3000);
+  }
+
+  async function saveProgress(st, final) {
+    if (!st || st.free || !st.dur) return;
+    st.lastSave = Date.now();
+    const w = Math.floor(st.max);
+    if (!final && w <= st.saved) return;
+    st.saved = w;
+    try {
+      const r = await run('saveVideoProgress', token, st.v.id, w, Math.floor(st.dur));
+      st.v.status = r.status; st.v.watched = r.watched; st.v.duration = r.duration;
+      refreshCard(st.v);
+      if (r.needsConfirm && !st.asked) {
+        st.asked = true;
+        closePlayer(true);
+        renderTraining();
+        confirmVideo(st.v.id);
+      }
+    } catch (e) { /* will retry on next save */ }
+  }
+
+  function onEnded(st) {
+    if (st.free) return;
+    // reaching the end without skipping = fully watched
+    st.max = Math.max(st.max, st.dur || st.api.dur());
+    saveProgress(st, true);
+  }
+
+  function closePlayer(noSave) {
+    const st = player; if (!st) return;
+    if (!noSave) saveProgress(st, true);
+    clearInterval(st.timer);
+    if (st.api) st.api.destroy();
+    player = null;
+    if (st.card && st.card.isConnected) {
+      st.box.innerHTML = ''; st.box.classList.add('hidden');
+      st.card.classList.remove('playing');
+      const c = st.card.querySelector('.pclose'); if (c) c.remove();
+      st.card.querySelector('.vhead button').classList.remove('hidden');
+    }
+  }
+
+  // pause when the employee leaves the tab (time away is not "watched")
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && player && player.api) { player.api.pause(); saveProgress(player); }
+  });
+  window.addEventListener('beforeunload', () => { if (player) saveProgress(player, true); });
+</script>
+<div id="modal" class="modal hidden" onclick="if(event.target===this && !this.dataset.lock) Modal.close()"><div class="modal-box" id="modalBox"></div></div>
+<div id="busy" class="busy hidden" role="dialog" aria-modal="true">
+  <div class="busy-box">
+    <div class="busy-ico" id="busyIco"></div>
+    <h3 id="busyTitle"></h3>
+    <p id="busySub"></p>
+    <div id="busyBarWrap"><div class="busy-bar"><div id="busyFill"></div></div><div class="busy-pct" id="busyPct"></div></div>
+    <button id="busyBtn" class="hidden" onclick="Busy.close()">OK</button>
+  </div>
+</div>
+</body>
+</html>
