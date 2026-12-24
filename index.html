@@ -234,10 +234,10 @@
       <div class="message" id="emailMessage"></div>
       <div class="grid">
         <div><label class="req">Joining Date</label><input type="date" data-key="joiningDate"></div>
-        <div><label>Employee ID</label><input data-key="empId" placeholder="If already assigned"></div>
+        <div><label id="empIdLabel">Employee ID</label><input data-key="empId" id="empIdInput" readonly placeholder="Auto-generated when you submit"><div class="hint" id="empIdHint">New employees get an Employee ID automatically when the form is submitted.</div></div>
         <div><label class="req">Employee Name (Full Name)</label><input data-key="name" placeholder="Enter full name"><div class="hint">Enter your complete name as per your Aadhaar / official documents. Example: Riya Ashok Patel</div></div>
-        <div><label class="req">Designation</label><select data-key="designation" id="designationSelect"><option value="">Select Designation</option></select><input class="choice-other hidden" data-other-for="designation" placeholder="Type your designation"></div>
         <div><label class="req">Department</label><select data-key="department" id="departmentSelect"><option value="">Select Department</option></select><input class="choice-other hidden" data-other-for="department" placeholder="Type your department"></div>
+        <div><label class="req">Designation</label><select data-key="designation" id="designationSelect"><option value="">Select Department first</option></select><input class="choice-other hidden" data-other-for="designation" placeholder="Type your designation"></div>
         <div><label class="req">Location</label><select data-key="location" id="locationSelect"><option value="">Select Location</option></select><input class="choice-other hidden" data-other-for="location" placeholder="Type your location / office / factory / store"></div>
         <div><label class="req">Company</label><select data-key="company" id="companySelect"></select></div>
         <div><label>Employee Type</label>
@@ -591,11 +591,25 @@
   async function refreshEmpType() {
     if (!token || !$('empType')) return;
     const seq = ++empTypeSeq, list = $('officeEmailAll').value;
-    if (!list) { $('empType').value = cfg.empType.NEW; return; }
+    if (!list) { $('empType').value = cfg.empType.NEW; updateEmpIdField(); return; }
     try {
       const t = await run('checkEmployeeType', token, list);
-      if (seq === empTypeSeq) $('empType').value = t;
+      if (seq === empTypeSeq) { $('empType').value = t; updateEmpIdField(); }
     } catch (e) { /* keep current value */ }
+  }
+
+  // New -> ID made automatically on submit (read-only). Existing -> employee types it.
+  function updateEmpIdField() {
+    const existing = $('empType').value === cfg.empType.EXISTING;
+    const auto = state && state.data && state.data.empIdAuto;
+    const inp = $('empIdInput');
+    inp.readOnly = !existing || !!auto;
+    $('empIdLabel').className = existing && !auto ? 'req' : '';
+    inp.placeholder = existing ? 'Enter your Employee ID' : 'Auto-generated when you submit';
+    if (!existing && !auto) inp.value = '';
+    $('empIdHint').textContent = auto ? 'Your Employee ID was generated automatically.'
+      : existing ? 'Existing employee: enter your current Employee ID.'
+      : 'New employees get an Employee ID automatically when the form is submitted.';
   }
 
   async function startSession(loud) {
@@ -747,8 +761,9 @@
     $('bloodSelect').innerHTML = '<option value="">Select</option>' +
       cfg.bloodGroups.map(c => '<option>' + esc(c) + '</option>').join('');
 
-    setChoiceOptions('designation', (cfg.dropdowns || {}).designation || []);
     setChoiceOptions('department', (cfg.dropdowns || {}).department || []);
+    setChoiceOptions('designation', []);
+    $('departmentSelect').addEventListener('change', () => refreshDesignations());
     setChoiceOptions('location', (cfg.dropdowns || {}).location || []);
     setChoiceOptions('bankName', (cfg.dropdowns || {}).bankName || []);
 
@@ -804,9 +819,26 @@
     const unique = Array.from(new Set((options || []).map(x => String(x || '').trim()).filter(Boolean)));
     el.dataset.choice = '1';
     el.innerHTML = '<option value="">Select</option>' + unique.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') + '<option value="Other">Other</option>';
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
     el.addEventListener('change', () => {
       if (other) { other.classList.toggle('hidden', el.value !== 'Other'); if (el.value !== 'Other') other.value = ''; else other.focus(); }
     });
+  }
+
+  // Designation list = only the designations of the chosen department (+ Other)
+  function refreshDesignations() {
+    const el = $('designationSelect');
+    const keep = choiceValue(el);
+    const dept = choiceValue($('departmentSelect'));
+    const map = (cfg.dropdowns || {}).designationByDept || {};
+    const hasMap = Object.keys(map).length > 0;
+    const key = Object.keys(map).find(k => k.toLowerCase() === dept.toLowerCase());
+    const list = !dept ? [] : key ? map[key] : hasMap ? [] : ((cfg.dropdowns || {}).designation || []);
+    setChoiceOptions('designation', list);
+    el.options[0].textContent = dept ? 'Select Designation' : 'Select Department first';
+    el.disabled = !dept;
+    setChoiceValue(el, keep);
   }
 
   function setChoiceValue(el, value) {
@@ -816,6 +848,7 @@
     const exists = Array.from(el.options).some(o => o.value === val);
     el.value = exists ? val : (val ? 'Other' : '');
     if (other) { other.value = exists ? '' : val; other.classList.toggle('hidden', el.value !== 'Other'); }
+    if (el.dataset.key === 'department') refreshDesignations();
   }
 
   function choiceValue(el) {
@@ -943,7 +976,7 @@
       if (f.personalEmail !== 'NA' && f.personalEmail && !EMAIL_RE.test(f.personalEmail)) bad('personalEmail', 'Enter a valid personal email.');
       if ((!f.personalEmail || f.personalEmail === 'NA') && !officeInputs().some(inp => EMAIL_RE.test(inp.value.trim()))) bad('personalEmail', 'Enter a personal email or at least one valid office email.');
       officeInputs().forEach(inp => { if (inp.value.trim() && !EMAIL_RE.test(inp.value.trim())) { inp.classList.add('invalid'); errs.push('Office email "' + inp.value.trim() + '" is not valid.'); } });
-      if (!token && !errs.length) errs.push('Click "Continue" next to your email first.');
+      if ($('empType').value === cfg.empType.EXISTING && !f.empId) bad('empId', 'Existing employee: please enter your Employee ID.');
     }
     (STEP_RULES[i] || []).forEach(([k, l]) => { if (!f[k]) bad(k, l + ' is required.'); });
     if (i === 0 && ['designation','department','location'].some(k => document.querySelector('[data-key="' + k + '"]').value === 'Other' && !f[k])) bad('' + (['designation','department','location'].find(k => document.querySelector('[data-key="' + k + '"]').value === 'Other' && !f[k])), 'Please type the selected Other value.');
@@ -1687,7 +1720,8 @@
         ? 'Your details' + on + ' have been verified by HR. Thank you - nothing more is needed from you.'
       : existing
         ? 'Your details were submitted' + on + '. HR will check them and contact you only if something needs correction.<br>You can close this page now.'
-        : 'Your joining form was submitted' + on + '.<br>HR will now check your documents. If anything needs correction you will get an email. ' +
+        : (state.data.empId ? 'Your Employee ID: <b style="font-size:20px">' + esc(state.data.empId) + '</b><br><br>' : '') +
+          'Your joining form was submitted' + on + '.<br>HR will now check your documents. If anything needs correction you will get an email. ' +
           'Once everything is verified, your training link and department SOPs will be sent to <b>' + emails + '</b>.<br>You can close this page now.';
     $('statusChecklistCard').classList.toggle('hidden', !isResubmit);
 
