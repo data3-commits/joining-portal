@@ -222,6 +222,7 @@
   .addr-title { margin: 16px 0 6px; color: #2f6672; font-size: 15px; }
   .addr { padding: 10px 12px; border: 1px solid #dde6e8; border-radius: 10px; background: #fbfdfd; }
   button.small { padding: 6px 12px; font-size: 13px; }
+  .rel-select { min-width: 130px; }
   .device { border: 1px solid #dde6e8; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; background: #fff; }
   .device.on { border-color: #7fb0b8; background: #f6fbfb; }
   .dev-tick { display: flex !important; font-weight: 600; font-size: 15px; margin: 0; }
@@ -838,7 +839,12 @@
     const mediMembers = (cfg.mediclaim || {}).MEMBERS || [];
     const famRow = ([k, l]) => {
       const child = /^child(\d)$/.exec(k);
-      return '<tr' + (child ? ' data-child="' + child[1] + '"' : '') + '><td class="sr"></td><td class="rel">' + esc(l) +
+      const other = /^other(\d)$/.exec(k);
+      const relCell = other
+        ? '<select data-key="fam_' + k + '_relation" class="rel-select"></select><input class="choice-other hidden" data-other-for="fam_' + k + '_relation" placeholder="Type relationship">' +
+          (other[1] > 1 ? ' <button type="button" class="danger" title="Remove" onclick="event.stopPropagation();toggleOther2(false)">✕</button>' : '')
+        : esc(l);
+      return '<tr' + (child ? ' data-child="' + child[1] + '"' : '') + (other ? ' data-other="' + other[1] + '"' : '') + '><td class="sr"></td><td class="rel">' + relCell +
         (child && child[1] > 1 ? ' <button type="button" class="danger" title="Remove this child" onclick="event.stopPropagation();removeChildRow(' + child[1] + ')" aria-label="Remove child ' + child[1] + '">✕</button>' : '') + '</td>' +
         '<td data-label="Name"><input data-key="fam_' + k + '_name" placeholder="Name"' + (child ? ' oninput="updateFamilyRows()"' : '') + '></td>' +
         '<td data-label="Date of Birth"><input type="date" data-key="fam_' + k + '_dob"></td>' +
@@ -852,7 +858,11 @@
     const lastChild = 'child' + (cfg.maxChildren || 4);
     $('familyBody').innerHTML = cfg.family.map(m => famRow(m) +
       (m[0] === lastChild ? '<tr class="child-add" id="childAddRow"><td></td><td colspan="6">' +
-        '<button type="button" class="ghost" onclick="addChild()">+ Add child</button> <span class="hint" id="childHint"></span></td></tr>' : '')).join('');
+        '<button type="button" class="ghost" onclick="addChild()">+ Add child</button> <span class="hint" id="childHint"></span></td></tr>' : '') +
+      (m[0] === 'other2' ? '<tr class="child-add" id="otherAddRow"><td></td><td colspan="6">' +
+        '<button type="button" class="ghost" onclick="toggleOther2(true)">+ Add another relative</button></td></tr>' : '')).join('');
+    ['fam_other1_relation', 'fam_other2_relation'].forEach(k => setChoiceOptions(k, cfg.otherRelations || []));
+    toggleOther2(false, true);
 
     $('accountNo').addEventListener('input', checkAccountMatch);
     $('accountNoConfirm').addEventListener('input', checkAccountMatch);
@@ -1080,6 +1090,7 @@
     for (let c = 1; c <= (cfg.maxChildren || 4); c++) if ((field('fam_child' + c + '_name') || {}).value) n = c;
     visibleChildren = n;
     updateFamilyRows();
+    toggleOther2(false, true);
     $('accountNoConfirm').value = '';
     checkAccountMatch();
   }
@@ -1220,6 +1231,7 @@
         const name = f['fam_' + k + '_name'], contact = f['fam_' + k + '_contact'];
         const fnErr = fullNameError(name, l);
         if (name && fnErr) bad('fam_' + k + '_name', fnErr);
+        if (name && /^other/.test(k) && !f['fam_' + k + '_relation']) bad('fam_' + k + '_relation', l + ': select the relationship (Uncle, Aunty ...).');
         if (name && !contact) bad('fam_' + k + '_contact', l + ' contact number is required.');
         else if (contact && !mobileOk(contact)) bad('fam_' + k + '_contact', l + ' contact number must be a valid 10-digit mobile.');
         if (contact && !name) bad('fam_' + k + '_name', l + ' name is required when a contact number is given.');
@@ -1365,6 +1377,16 @@
       const sr = tr.querySelector('.sr');
       if (sr && !tr.classList.contains('hidden')) sr.textContent = ++n;
     });
+  }
+
+  // Second "Other relative" row is shown only when needed
+  function toggleOther2(on, init) {
+    const tr = document.querySelector('#familyBody tr[data-other="2"]'); if (!tr) return;
+    if (init) on = !!(field('fam_other2_name') || {}).value;
+    tr.classList.toggle('hidden', !on);
+    if ($('otherAddRow')) $('otherAddRow').classList.toggle('hidden', on);
+    if (!on && !init) tr.querySelectorAll('input,select').forEach(x => { if (x.type === 'checkbox') x.checked = false; else x.value = ''; });
+    updateFamilyRows();
   }
 
   function addChild() {
