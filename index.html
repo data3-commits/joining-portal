@@ -219,6 +219,9 @@
     background: #23874f; color: #fff; font-size: 38px; font-weight: 700; }
   .thanks.warn .thanks-icon { background: #d9a12b; }
   .thanks h3 { font-size: 24px; margin-bottom: 10px; }
+  .addr-title { margin: 16px 0 6px; color: #2f6672; font-size: 15px; }
+  .addr { padding: 10px 12px; border: 1px solid #dde6e8; border-radius: 10px; background: #fbfdfd; }
+  button.small { padding: 6px 12px; font-size: 13px; }
   .medi-box { text-align: left; max-width: 620px; margin: 22px auto 0; padding: 14px 18px; border-radius: 12px;
     background: #eef6f7; border: 1px solid #cfe3e6; }
   .medi-box h4 { margin: 0 0 6px; color: #2f6672; }
@@ -251,18 +254,28 @@
     <div class="card step" data-step="0">
       <h3>1. Joining Details</h3>
       <div class="grid">
-        <div><label>Office Email(s) <span class="hint">(optional - up to 5)</span></label>
+        <div><label class="req">Personal Email ID</label>
+          <input id="personalEmail" data-key="personalEmail" type="email" inputmode="email" placeholder="yourname@gmail.com">
+          <div class="hint">Your own email (Gmail etc.) - <b>compulsory</b>. Your form is saved with this email.</div></div>
+        <div><label id="officeLabel">Official Email(s) <span class="hint">(if you have one - up to 5)</span></label>
           <div id="officeList"></div>
-          <input type="hidden" id="officeEmailAll" data-key="officeEmail"></div>
-        <div><label>Personal Email ID</label>
-          <input id="personalEmail" data-key="personalEmail" type="email" placeholder="yourname@gmail.com"><div class="hint">If you do not have a personal email, provide a valid office email. The personal email will be recorded as NA.</div></div>
+          <input type="hidden" id="officeEmailAll" data-key="officeEmail">
+          <div class="hint" id="officeHint">Your <b>own</b> company email - used only by you (e.g. riya.patel@eumeworld.com).</div>
+          <button type="button" class="ghost small" id="sharedBtn" onclick="toggleShared(true)" style="margin-top:8px">+ Add shared email</button>
+          <div id="sharedBox" class="hidden" style="margin-top:8px">
+            <label>Shared Email <span class="hint">(team / department email)</span></label>
+            <div style="display:flex;gap:6px"><input id="sharedEmail" data-key="sharedEmail" type="email" inputmode="email" placeholder="e.g. sales@eumeworld.com">
+              <button type="button" class="ghost" title="Remove shared email" onclick="toggleShared(false)">✕</button></div>
+            <div class="hint">A <b>shared</b> email is used by several people (e.g. sales@, accounts@). Add it only if you use one.</div>
+          </div></div>
       </div>
       <div class="message" id="emailMessage"></div>
       <div class="grid">
         <div><label class="req">Joining Date</label><input type="date" data-key="joiningDate"></div>
         <div><label id="empIdLabel">Employee ID</label><input data-key="empId" id="empIdInput" readonly placeholder="Auto-generated when you submit"><div class="hint" id="empIdHint">New employees get an Employee ID automatically when the form is submitted.</div></div>
-        <div><label class="req">Employee Name (Full Name)</label><input data-key="name" placeholder="First  Middle  Last name"><div class="hint">Full name as per Aadhaar - <b>first, middle and last name</b>. Example: Riya Ashok Patel</div></div>
+        <div><label class="req">Employee Name</label><input data-key="name" placeholder="Name as per Aadhaar"><div class="hint">Name as per Aadhaar, e.g. Riya Ashok Patel (Sr. / Jr. allowed).</div></div>
         <div><label class="req">Department</label><select data-key="department" id="departmentSelect"><option value="">Select Department</option></select><input class="choice-other hidden" data-other-for="department" placeholder="Type your department"></div>
+        <div><label>Sub Department</label><select data-key="subDepartment" id="subDepartmentSelect"><option value="">Select Department first</option></select><input class="choice-other hidden" data-other-for="subDepartment" placeholder="Type your sub department"></div>
         <div><label class="req">Designation</label><select data-key="designation" id="designationSelect"><option value="">Select Department first</option></select><input class="choice-other hidden" data-other-for="designation" placeholder="Type your designation"></div>
         <div><label class="req">Location</label><select data-key="location" id="locationSelect"><option value="">Select Location</option></select><input class="choice-other hidden" data-other-for="location" placeholder="Type your location / office / factory / store"></div>
         <div><label class="req">Company</label><select data-key="company" id="companySelect"></select></div>
@@ -293,7 +306,7 @@
     <!-- 3 Family -->
     <div class="card step" data-step="2">
       <h3>3. Family Details</h3>
-      <p class="sub">Write <b>full names</b> - first, middle and last name. Fill the rows that apply to you and leave the rest blank. A contact number is required for every person you add.
+      <p class="sub">Fill the rows that apply to you and leave the rest blank. A contact number is required for every person you add.
         <span id="mediNote"></span></p>
       <div class="table-wrap">
         <table class="fam">
@@ -306,15 +319,13 @@
     <!-- 4 Address -->
     <div class="card step" data-step="3">
       <h3>4. Residential Address</h3>
-      <label class="req">Current Address</label>
-      <textarea data-key="currentAddress"></textarea>
-      <div class="hint">House/flat no., building, street, area, city, state and <b>6-digit PIN code</b>.</div>
+      <h4 class="addr-title">Current Address</h4>
+      <div class="addr" data-addr="currentAddress"></div><input type="hidden" data-key="currentAddress">
       <label class="tick" style="display:inline-flex;margin-top:10px">
         <input type="checkbox" id="sameAddress" onchange="copyAddress()"> Permanent address is same as current
       </label>
-      <label class="req">Permanent Address</label>
-      <textarea data-key="permanentAddress"></textarea>
-      <div class="hint">House/flat no., building, street, area, city, state and <b>6-digit PIN code</b>.</div>
+      <h4 class="addr-title">Permanent Address</h4>
+      <div class="addr" data-addr="permanentAddress"></div><input type="hidden" data-key="permanentAddress">
     </div>
 
     <!-- 5 Emergency -->
@@ -324,7 +335,7 @@
         <div><label class="req">Name</label><input data-key="emName"></div>
         <div><label class="req">Relationship</label><input data-key="emRelation"></div>
         <div><label class="req">Mobile No.</label><input type="tel" data-key="emMobile"></div>
-        <div class="full"><label class="req">Address</label><textarea data-key="emAddress"></textarea><div class="hint">House/flat no., building, street, area, city, state and <b>6-digit PIN code</b>.</div></div>
+        <div class="full"><h4 class="addr-title">Emergency Contact Address</h4><div class="addr" data-addr="emAddress"></div><input type="hidden" data-key="emAddress"></div>
       </div>
     </div>
 
@@ -415,7 +426,7 @@
         <img id="capImg" alt="CAPTCHA image">
         <input id="capA" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type the CAPTCHA">
         <button type="button" class="ghost" onclick="loadCaptcha()" title="Refresh CAPTCHA">↻</button>
-        <span class="countdown" id="capCountdown">Valid for 15s</span>
+        <span class="countdown" id="capCountdown">Valid for 10s</span>
         <span class="st" id="capSt"></span>
       </div>
     </div>
@@ -626,6 +637,7 @@
 
   // New -> ID made automatically on submit (read-only). Existing -> employee types it.
   function updateEmpIdField() {
+    try { if (state && state.docs) renderUploads(); } catch (e) {}
     const existing = $('empType').value === cfg.empType.EXISTING;
     const auto = state && state.data && state.data.empIdAuto;
     const inp = $('empIdInput');
@@ -652,12 +664,10 @@
       $('personalEmail').classList.add('invalid');
       return msg('emailMessage', 'Please enter a valid personal email.', 'err');
     }
-    if (!office && !personal) {
-      if (loud) msg('emailMessage', 'Enter your personal email (and office email if you have one).', 'err');
+    if (!personal) {
+      if (loud) { $('personalEmail').classList.add('invalid'); msg('emailMessage', 'Enter your personal email first - it is compulsory.', 'err'); }
       return;
     }
-    // Wait for personal email when only it is missing and user is still typing
-    if (!personal && !loud) return;
 
     const key = office + '|' + personal;
     if (sessionBusy || (token && sessionKey === key)) return;
@@ -790,18 +800,21 @@
     setChoiceOptions('department', (cfg.dropdowns || {}).department || []);
     setChoiceOptions('designation', []);
     $('departmentSelect').addEventListener('change', () => refreshDesignations());
+    setChoiceOptions('subDepartment', []);
+    $('locationSelect').addEventListener('change', updateStoreLabels);
     setChoiceOptions('location', (cfg.dropdowns || {}).location || []);
     setChoiceOptions('bankName', (cfg.dropdowns || {}).bankName || []);
 
     buildTicks('genderTicks', cfg.genders);
     buildTicks('maritalTicks', cfg.maritalStatuses);
+    buildAddressBlocks();
 
     const mediMembers = (cfg.mediclaim || {}).MEMBERS || [];
     const famRow = ([k, l]) => {
       const child = /^child(\d)$/.exec(k);
       return '<tr' + (child ? ' data-child="' + child[1] + '"' : '') + '><td class="sr"></td><td class="rel">' + esc(l) +
         (child && child[1] > 1 ? ' <button type="button" class="danger" title="Remove this child" onclick="event.stopPropagation();removeChildRow(' + child[1] + ')" aria-label="Remove child ' + child[1] + '">✕</button>' : '') + '</td>' +
-        '<td data-label="Name"><input data-key="fam_' + k + '_name" placeholder="First Middle Last"' + (child ? ' oninput="updateFamilyRows()"' : '') + '></td>' +
+        '<td data-label="Name"><input data-key="fam_' + k + '_name" placeholder="Name"' + (child ? ' oninput="updateFamilyRows()"' : '') + '></td>' +
         '<td data-label="Date of Birth"><input type="date" data-key="fam_' + k + '_dob"></td>' +
         '<td data-label="Contact No."><input type="tel" inputmode="numeric" data-key="fam_' + k + '_contact" placeholder="Mobile"></td>' +
         '<td data-label="Email"><input type="text" inputmode="email" data-key="fam_' + k + '_email" placeholder="Email ID or NA"></td>' +
@@ -867,6 +880,41 @@
     el.options[0].textContent = dept ? 'Select Designation' : 'Select Department first';
     el.disabled = !dept;
     setChoiceValue(el, keep);
+    refreshSubDepartments();
+  }
+
+  function refreshSubDepartments() {
+    const el = $('subDepartmentSelect'); if (!el) return;
+    const keep = choiceValue(el);
+    const dept = choiceValue($('departmentSelect'));
+    const map = (cfg.dropdowns || {}).subDeptByDept || {};
+    const key = Object.keys(map).find(k => k.toLowerCase() === dept.toLowerCase());
+    setChoiceOptions('subDepartment', key ? map[key] : []);
+    el.options[0].textContent = !dept ? 'Select Department first' : 'Select (if any)';
+    el.disabled = !dept;
+    setChoiceValue(el, keep);
+  }
+
+  // Resume etc. are not compulsory for existing employees
+  function docReq(d) {
+    const type = ($('empType') && $('empType').value) || (state && state.employeeType) || '';
+    return !!d.required && !(d.notForExisting && type === cfg.empType.EXISTING);
+  }
+
+  // Shared email box
+  function toggleShared(on) {
+    $('sharedBox').classList.toggle('hidden', !on);
+    $('sharedBtn').classList.toggle('hidden', on);
+    if (!on) $('sharedEmail').value = ''; else $('sharedEmail').focus();
+  }
+
+  // Store staff: the official email is the STORE email ID
+  function updateStoreLabels() {
+    const store = /store/i.test(choiceValue($('locationSelect')));
+    $('officeLabel').innerHTML = store ? 'Store Email ID (official) <span class="hint">(your store\'s email)</span>'
+      : 'Official Email(s) <span class="hint">(if you have one - up to 5)</span>';
+    $('officeHint').innerHTML = store ? 'For store staff the official email is the <b>store\'s email ID</b>. Your own email goes in Personal Email.'
+      : 'Your <b>own</b> company email - used only by you (e.g. riya.patel@eumeworld.com).';
   }
 
   function setChoiceValue(el, value) {
@@ -894,8 +942,6 @@
     if (!v) return '';
     who = who || 'Employee';
     if (/[^A-Za-z .']/.test(v)) return who + ' name: use letters only (no numbers or symbols).';
-    const parts = v.split(' ').filter(w => w.replace(/[.']/g, '').length >= 2);
-    if (parts.length < 3) return who + ': write the FULL name - first, middle and last name (e.g. Riya Ashok Patel).';
     return '';
   }
   // live check: red box as soon as the person leaves a name field with a short name
@@ -927,6 +973,7 @@
   }
 
   function fillForm(data) {
+    setTimeout(() => { toggleShared(!!String(data.sharedEmail || '').trim()); if (data.sharedEmail) $('sharedEmail').value = data.sharedEmail; updateStoreLabels(); }, 0);
     document.querySelectorAll('#formSection [data-key]').forEach(el => {
       const v = data[el.dataset.key] || '';
       if (el.classList.contains('ticks')) {
@@ -959,6 +1006,7 @@
 
   function collectForm() {
     syncOffice();
+    syncAddresses();
     const f = {};
     document.querySelectorAll('#formSection [data-key]').forEach(el => {
       const k = el.dataset.key;
@@ -980,24 +1028,68 @@
       // email is required - the employee must type NA himself if there is no email
     });
     // Personal email may be unavailable when the employee has supplied an office email.
-    if (!String(f.personalEmail || '').trim() && String(f.officeEmail || '').trim()) f.personalEmail = 'NA';
+    f.sharedEmail = ($('sharedEmail').value || '').trim().toLowerCase();
     f.pan = (f.pan || '').toUpperCase();
     f.ifsc = (f.ifsc || '').toUpperCase();
     f.accountNoConfirm = $('accountNoConfirm').value.replace(/\s/g, '');
     return f;
   }
 
+  /* ---------- Addresses: one box per part ---------- */
+  const ADDR_PARTS = [
+    ['house', 'Flat / House No. & Building', true, 'e.g. B-12, Shanti Apartments'],
+    ['street', 'Street / Road', false, 'e.g. M.G. Road'],
+    ['area', 'Area / Locality', true, 'e.g. Andheri East'],
+    ['landmark', 'Landmark', false, 'e.g. Near Metro Station'],
+    ['city', 'City / Town', true, 'e.g. Mumbai'],
+    ['state', 'State', true, ''],
+    ['pin', 'PIN Code', true, '6 digits']
+  ];
+  const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh',
+    'Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab',
+    'Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal',
+    'Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
+  function buildAddressBlocks() {
+    document.querySelectorAll('.addr[data-addr]').forEach(box => {
+      const p = box.dataset.addr;
+      box.innerHTML = '<div class="grid">' + ADDR_PARTS.map(([k, l, req, ph]) =>
+        '<div><label' + (req ? ' class="req"' : '') + '>' + l + '</label>' +
+        (k === 'state'
+          ? '<select data-key="' + p + '_state"><option value="">Select State</option>' + STATES.map(x => '<option>' + x + '</option>').join('') + '</select>'
+          : '<input data-key="' + p + '_' + k + '" placeholder="' + ph + '"' + (k === 'pin' ? ' inputmode="numeric" maxlength="6"' : '') + '>') +
+        '</div>').join('') + '</div>';
+    });
+  }
+  function joinAddress(p) {
+    const g = k => { const el = field(p + '_' + k); return el ? el.value.trim().replace(/\s+/g, ' ') : ''; };
+    const lm = g('landmark');
+    return [g('house'), g('street'), g('area'), lm ? 'Near ' + lm : '', g('city'), g('state') + (g('pin') ? ' - ' + g('pin') : '')].filter(Boolean).join(', ');
+  }
+  function syncAddresses() {
+    ['currentAddress', 'permanentAddress', 'emAddress'].forEach(p => { const h = field(p); if (h) h.value = joinAddress(p); });
+  }
   function copyAddress() {
-    const cur = document.querySelector('[data-key="currentAddress"]');
-    const per = document.querySelector('[data-key="permanentAddress"]');
-    if ($('sameAddress').checked) { per.value = cur.value; per.readOnly = true; }
-    else { per.readOnly = false; }
+    const same = $('sameAddress').checked;
+    ADDR_PARTS.forEach(([k]) => {
+      const c = field('currentAddress_' + k), per = field('permanentAddress_' + k);
+      if (same) per.value = c.value;
+      per.disabled = same;
+    });
+    syncAddresses();
   }
   document.addEventListener('input', e => {
-    if (e.target.dataset && e.target.dataset.key === 'currentAddress' && $('sameAddress').checked) {
-      document.querySelector('[data-key="permanentAddress"]').value = e.target.value;
-    }
+    const k = e.target.dataset && e.target.dataset.key;
+    if (k && /^currentAddress_/.test(k) && $('sameAddress').checked) field(k.replace('currentAddress', 'permanentAddress')).value = e.target.value;
+    if (k && /_pin$/.test(k)) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    if (k && /Address_/.test(k)) syncAddresses();
     if (e.target.classList) e.target.classList.remove('invalid');
+  });
+  document.addEventListener('change', e => {
+    const k = e.target.dataset && e.target.dataset.key;
+    if (k && /Address_/.test(k)) {
+      if (/^currentAddress_/.test(k) && $('sameAddress').checked) field(k.replace('currentAddress', 'permanentAddress')).value = e.target.value;
+      syncAddresses();
+    }
   });
 
   /* ---------------- STEPS + VALIDATION ---------------- */
@@ -1005,8 +1097,7 @@
   const STEP_RULES = {
     0: [['joiningDate', 'Joining date'], ['name', 'Employee name'], ['designation', 'Designation'], ['department', 'Department'], ['location', 'Location'], ['company', 'Company']],
     1: [['gender', 'Gender'], ['maritalStatus', 'Marital status'], ['birthday', 'Date of birth'], ['bloodGroup', 'Blood group'], ['nationality', 'Nationality'], ['mobile', 'Mobile number']],
-    3: [['currentAddress', 'Current address'], ['permanentAddress', 'Permanent address']],
-    4: [['emName', 'Emergency contact name'], ['emRelation', 'Relationship'], ['emMobile', 'Emergency mobile'], ['emAddress', 'Emergency contact address']],
+    4: [['emName', 'Emergency contact name'], ['emRelation', 'Relationship'], ['emMobile', 'Emergency mobile']],
     5: [['pan', 'PAN No.'], ['aadhaar', 'Aadhaar No.']],
     6: [['bankName', 'Bank name'], ['bankBranch', 'Branch'], ['accountNo', 'Account No.'], ['ifsc', 'IFSC code']]
   };
@@ -1020,8 +1111,9 @@
     const mobileOk = v => /^(91)?[6-9]\d{9}$/.test(String(v).replace(/\D/g, ''));
 
     if (i === 0) {
-      if (f.personalEmail !== 'NA' && f.personalEmail && !EMAIL_RE.test(f.personalEmail)) bad('personalEmail', 'Enter a valid personal email.');
-      if ((!f.personalEmail || f.personalEmail === 'NA') && !officeInputs().some(inp => EMAIL_RE.test(inp.value.trim()))) bad('personalEmail', 'Enter a personal email or at least one valid office email.');
+      if (!f.personalEmail) bad('personalEmail', 'Personal email is compulsory.');
+      else if (!EMAIL_RE.test(f.personalEmail)) bad('personalEmail', 'Enter a valid personal email.');
+      if (f.sharedEmail && !EMAIL_RE.test(f.sharedEmail)) bad('sharedEmail', 'Shared email is not valid.');
       officeInputs().forEach(inp => { if (inp.value.trim() && !EMAIL_RE.test(inp.value.trim())) { inp.classList.add('invalid'); errs.push('Office email "' + inp.value.trim() + '" is not valid.'); } });
       const nameErr = fullNameError(f.name);
       if (f.name && nameErr) bad('name', nameErr);
@@ -1048,17 +1140,18 @@
         else if (fem && !/^na$/i.test(fem) && !EMAIL_RE.test(fem)) bad('fam_' + k + '_email', l + ' email is not valid (type NA if they have no email).');
       });
     }
-    if (i === 3) {
-      [['currentAddress', 'Current address'], ['permanentAddress', 'Permanent address']].forEach(([k, l]) => {
-        const p = addressProblem(f[k]); if (p && f[k]) bad(k, l + ': ' + p);
-      });
-    }
+    const addrCheck = (p, l) => ADDR_PARTS.forEach(([k, pl, req]) => {
+      const v = String(f[p + '_' + k] || '').trim();
+      if (req && !v) bad(p + '_' + k, l + ': ' + pl + ' is required.');
+      if (k === 'pin' && v && !/^[1-9]\d{5}$/.test(v)) bad(p + '_pin', l + ': PIN code must be 6 digits.');
+    });
+    if (i === 3) { addrCheck('currentAddress', 'Current address'); addrCheck('permanentAddress', 'Permanent address'); }
     if (i === 4) {
       if (f.emMobile && !mobileOk(f.emMobile)) bad('emMobile', 'Enter a valid emergency mobile number.');
       else if (f.emMobile && f.mobile && f.emMobile.replace(/\D/g, '').slice(-10) === f.mobile.replace(/\D/g, '').slice(-10)) {
         bad('emMobile', 'Emergency contact number must be different from your own mobile number.');
       }
-      const p = addressProblem(f.emAddress); if (p && f.emAddress) bad('emAddress', 'Emergency contact address: ' + p);
+      addrCheck('emAddress', 'Emergency contact address');
     }
     if (i === 5) {
       if (f.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(f.pan)) bad('pan', 'PAN format should be like ABCDE1234F.');
@@ -1073,7 +1166,7 @@
       if (f.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(f.ifsc)) bad('ifsc', 'IFSC format should be like SBIN0001234.');
     }
     if (i === 8) {
-      cfg.uploadDocs.filter(d => d.required && !(state.docs[d.key] || []).length)
+      cfg.uploadDocs.filter(d => docReq(d) && !(state.docs[d.key] || []).length)
         .forEach(d => errs.push('Please upload: ' + d.label));
     }
     if (i === 9 && !$('policyAccept').checked) errs.push('Please read and accept the company policy.');
@@ -1275,7 +1368,7 @@
       const c = await run('newCaptcha', token);
       captchaId = c.id;
       $('capImg').src = c.image;
-      let left = 15;
+      let left = c.expiresIn || 10;
       $('capCountdown').textContent = 'Valid for ' + left + 's';
       const tick = () => {
         left--;
@@ -1405,7 +1498,7 @@
   function uploadCardHtml(d, files) {
     const rev = (state.reviews || {})[d.key] || {};
     let html =
-      '<div class="upload-head"><div><b>' + esc(d.label) + (d.required ? ' <span style="color:#c0392b">*</span>' : '') + '</b>' +
+      '<div class="upload-head"><div><b>' + esc(d.label) + (docReq(d) ? ' <span style="color:#c0392b">*</span>' : '') + '</b>' +
       '<div class="hint">' + esc(d.hint) + ' · max ' + limitText(d) + (d.multiple ? ' · you can add multiple files' : '') + '</div></div>' +
       (d.selfie
         ? '<button class="ghost" type="button" data-camera>' + (files.length ? '📷 Retake live photo' : '📷 Take live photo') + '</button>'
@@ -1685,7 +1778,7 @@
       const r = (state.reviews || {})[d.key] || {};
       const up = n
         ? '<span class="badge b-ok">✓ Uploaded' + (n > 1 ? ' (' + n + ')' : '') + '</span>'
-        : (d.required ? '<span class="badge b-no">✗ Not uploaded</span>' : '<span class="badge b-opt">Optional</span>');
+        : (docReq(d) ? '<span class="badge b-no">✗ Not uploaded</span>' : '<span class="badge b-opt">Optional</span>');
       const hr = !n ? '<span class="hint">-</span>'
         : r.status === R.APPROVED ? '<span class="badge b-ok">✓ Verified</span>'
         : r.status === R.RESUBMIT ? '<span class="badge b-no">↻ Re-upload needed</span><div class="hint">' + esc(r.reason) + '</div>'
@@ -1990,7 +2083,7 @@
         cap = await run('newCaptcha', token);
         if (!$('vcImg')) return;
         $('vcImg').src = cap.image;
-        let left = cap.expiresIn || 15;
+        let left = cap.expiresIn || 10;
         $('vcCount').textContent = 'Valid for ' + left + 's';
         const tick = () => {
           if (!$('vcCount')) return;
