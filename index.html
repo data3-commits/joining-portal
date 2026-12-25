@@ -261,7 +261,7 @@
       <div class="grid">
         <div><label class="req">Joining Date</label><input type="date" data-key="joiningDate"></div>
         <div><label id="empIdLabel">Employee ID</label><input data-key="empId" id="empIdInput" readonly placeholder="Auto-generated when you submit"><div class="hint" id="empIdHint">New employees get an Employee ID automatically when the form is submitted.</div></div>
-        <div><label class="req">Employee Name (Full Name)</label><input data-key="name" placeholder="Enter full name"><div class="hint">Enter your complete name as per your Aadhaar / official documents. Example: Riya Ashok Patel</div></div>
+        <div><label class="req">Employee Name (Full Name)</label><input data-key="name" placeholder="First  Middle  Last name"><div class="hint">Full name as per Aadhaar - <b>first, middle and last name</b>. Example: Riya Ashok Patel</div></div>
         <div><label class="req">Department</label><select data-key="department" id="departmentSelect"><option value="">Select Department</option></select><input class="choice-other hidden" data-other-for="department" placeholder="Type your department"></div>
         <div><label class="req">Designation</label><select data-key="designation" id="designationSelect"><option value="">Select Department first</option></select><input class="choice-other hidden" data-other-for="designation" placeholder="Type your designation"></div>
         <div><label class="req">Location</label><select data-key="location" id="locationSelect"><option value="">Select Location</option></select><input class="choice-other hidden" data-other-for="location" placeholder="Type your location / office / factory / store"></div>
@@ -293,7 +293,7 @@
     <!-- 3 Family -->
     <div class="card step" data-step="2">
       <h3>3. Family Details</h3>
-      <p class="sub">Fill the rows that apply to you and leave the rest blank. A contact number is required for every person you add.
+      <p class="sub">Write <b>full names</b> - first, middle and last name. Fill the rows that apply to you and leave the rest blank. A contact number is required for every person you add.
         <span id="mediNote"></span></p>
       <div class="table-wrap">
         <table class="fam">
@@ -801,7 +801,7 @@
       const child = /^child(\d)$/.exec(k);
       return '<tr' + (child ? ' data-child="' + child[1] + '"' : '') + '><td class="sr"></td><td class="rel">' + esc(l) +
         (child && child[1] > 1 ? ' <button type="button" class="danger" title="Remove this child" onclick="event.stopPropagation();removeChildRow(' + child[1] + ')" aria-label="Remove child ' + child[1] + '">✕</button>' : '') + '</td>' +
-        '<td data-label="Name"><input data-key="fam_' + k + '_name" placeholder="Full name"' + (child ? ' oninput="updateFamilyRows()"' : '') + '></td>' +
+        '<td data-label="Name"><input data-key="fam_' + k + '_name" placeholder="First Middle Last"' + (child ? ' oninput="updateFamilyRows()"' : '') + '></td>' +
         '<td data-label="Date of Birth"><input type="date" data-key="fam_' + k + '_dob"></td>' +
         '<td data-label="Contact No."><input type="tel" inputmode="numeric" data-key="fam_' + k + '_contact" placeholder="Mobile"></td>' +
         '<td data-label="Email"><input type="text" inputmode="email" data-key="fam_' + k + '_email" placeholder="Email ID or NA"></td>' +
@@ -887,6 +887,25 @@
     }
     return el.value.trim();
   }
+
+  // Full name = at least 3 words (first, middle, last), letters only
+  function fullNameError(n, who) {
+    const v = String(n || '').trim().replace(/\s+/g, ' ');
+    if (!v) return '';
+    who = who || 'Employee';
+    if (/[^A-Za-z .']/.test(v)) return who + ' name: use letters only (no numbers or symbols).';
+    const parts = v.split(' ').filter(w => w.replace(/[.']/g, '').length >= 2);
+    if (parts.length < 3) return who + ': write the FULL name - first, middle and last name (e.g. Riya Ashok Patel).';
+    return '';
+  }
+  // live check: red box as soon as the person leaves a name field with a short name
+  document.addEventListener('focusout', e => {
+    const k = e.target.dataset && e.target.dataset.key;
+    if (!k || !(k === 'name' || /^fam_.+_name$/.test(k))) return;
+    const err = fullNameError(e.target.value, k === 'name' ? 'Employee' : 'Family member');
+    e.target.classList.toggle('invalid', !!err);
+    e.target.title = err;
+  });
 
   function buildTicks(id, options) {
     const box = $(id);
@@ -1004,6 +1023,8 @@
       if (f.personalEmail !== 'NA' && f.personalEmail && !EMAIL_RE.test(f.personalEmail)) bad('personalEmail', 'Enter a valid personal email.');
       if ((!f.personalEmail || f.personalEmail === 'NA') && !officeInputs().some(inp => EMAIL_RE.test(inp.value.trim()))) bad('personalEmail', 'Enter a personal email or at least one valid office email.');
       officeInputs().forEach(inp => { if (inp.value.trim() && !EMAIL_RE.test(inp.value.trim())) { inp.classList.add('invalid'); errs.push('Office email "' + inp.value.trim() + '" is not valid.'); } });
+      const nameErr = fullNameError(f.name);
+      if (f.name && nameErr) bad('name', nameErr);
       if ($('empType').value === cfg.empType.EXISTING && !f.empId) bad('empId', 'Existing employee: please enter your Employee ID.');
     }
     (STEP_RULES[i] || []).forEach(([k, l]) => { if (!f[k]) bad(k, l + ' is required.'); });
@@ -1016,6 +1037,8 @@
     if (i === 2) {
       cfg.family.forEach(([k, l]) => {
         const name = f['fam_' + k + '_name'], contact = f['fam_' + k + '_contact'];
+        const fnErr = fullNameError(name, l);
+        if (name && fnErr) bad('fam_' + k + '_name', fnErr);
         if (name && !contact) bad('fam_' + k + '_contact', l + ' contact number is required.');
         else if (contact && !mobileOk(contact)) bad('fam_' + k + '_contact', l + ' contact number must be a valid 10-digit mobile.');
         if (contact && !name) bad('fam_' + k + '_name', l + ' name is required when a contact number is given.');
