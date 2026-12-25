@@ -260,7 +260,7 @@
         <div><label id="officeLabel">Official Email(s) <span class="hint">(if you have one - up to 5)</span></label>
           <div id="officeList"></div>
           <input type="hidden" id="officeEmailAll" data-key="officeEmail">
-          <div class="hint" id="officeHint">Your <b>own</b> company email - used only by you (e.g. riya.patel@eumeworld.com).</div>
+          <div class="hint" id="officeHint">Your <b>own</b> company email (@avongroup.in or @eumeworld.com) - used only by you.</div>
           <button type="button" class="ghost small" id="sharedBtn" onclick="toggleShared(true)" style="margin-top:8px">+ Add shared email</button>
           <div id="sharedBox" class="hidden" style="margin-top:8px">
             <label>Shared Email <span class="hint">(team / department email)</span></label>
@@ -656,6 +656,11 @@
     const personal = $('personalEmail').value.trim().toLowerCase();
 
     const badOffice = officeInputs().find(i => i.value.trim() && !EMAIL_RE.test(i.value.trim()));
+    const nonCompany = officeInputs().find(i => EMAIL_RE.test(i.value.trim()) && !companyEmail(i.value.trim()));
+    if (nonCompany) {
+      nonCompany.classList.add('invalid');
+      return msg('emailMessage', '"' + nonCompany.value.trim() + '" is not a company email. Official email must end with @' + cfg.officeDomains.join(' or @') + ' - put Gmail etc. in Personal Email.', 'err');
+    }
     if (badOffice) {
       badOffice.classList.add('invalid');
       return msg('emailMessage', 'Office email "' + badOffice.value.trim() + '" is not valid - correct it or remove it.', 'err');
@@ -895,6 +900,10 @@
     setChoiceValue(el, keep);
   }
 
+  function companyEmail(e) {
+    return (cfg.officeDomains || []).indexOf(String(e || '').toLowerCase().split('@')[1] || '') > -1;
+  }
+
   // Resume etc. are not compulsory for existing employees
   function docReq(d) {
     const type = ($('empType') && $('empType').value) || (state && state.employeeType) || '';
@@ -914,7 +923,7 @@
     $('officeLabel').innerHTML = store ? 'Store Email ID (official) <span class="hint">(your store\'s email)</span>'
       : 'Official Email(s) <span class="hint">(if you have one - up to 5)</span>';
     $('officeHint').innerHTML = store ? 'For store staff the official email is the <b>store\'s email ID</b>. Your own email goes in Personal Email.'
-      : 'Your <b>own</b> company email - used only by you (e.g. riya.patel@eumeworld.com).';
+      : 'Your <b>own</b> company email (@avongroup.in or @eumeworld.com) - used only by you.';
   }
 
   function setChoiceValue(el, value) {
@@ -1114,6 +1123,11 @@
       if (!f.personalEmail) bad('personalEmail', 'Personal email is compulsory.');
       else if (!EMAIL_RE.test(f.personalEmail)) bad('personalEmail', 'Enter a valid personal email.');
       if (f.sharedEmail && !EMAIL_RE.test(f.sharedEmail)) bad('sharedEmail', 'Shared email is not valid.');
+      else if (f.sharedEmail && !companyEmail(f.sharedEmail)) bad('sharedEmail', 'Shared email must be a company email (@' + cfg.officeDomains.join(' or @') + ').');
+      officeInputs().forEach(inp => {
+        const v = inp.value.trim();
+        if (v && EMAIL_RE.test(v) && !companyEmail(v)) { inp.classList.add('invalid'); errs.push(v + ' is not a company email - official email must end with @' + cfg.officeDomains.join(' or @') + '. Put Gmail etc. in Personal Email.'); }
+      });
       officeInputs().forEach(inp => { if (inp.value.trim() && !EMAIL_RE.test(inp.value.trim())) { inp.classList.add('invalid'); errs.push('Office email "' + inp.value.trim() + '" is not valid.'); } });
       const nameErr = fullNameError(f.name);
       if (f.name && nameErr) bad('name', nameErr);
