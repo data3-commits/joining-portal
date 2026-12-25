@@ -219,6 +219,12 @@
     background: #23874f; color: #fff; font-size: 38px; font-weight: 700; }
   .thanks.warn .thanks-icon { background: #d9a12b; }
   .thanks h3 { font-size: 24px; margin-bottom: 10px; }
+  .medi-box { text-align: left; max-width: 620px; margin: 22px auto 0; padding: 14px 18px; border-radius: 12px;
+    background: #eef6f7; border: 1px solid #cfe3e6; }
+  .medi-box h4 { margin: 0 0 6px; color: #2f6672; }
+  .medi-box ul { margin: 6px 0; padding-left: 20px; }
+  table.fam.no-medi .medi-col { display: none !important; }
+  @media (max-width: 760px) { table.fam .medi-na { display: none !important; } }
   .thanks p { max-width: 620px; margin: 0 auto; line-height: 1.6; }
 </style>
 </head>
@@ -288,10 +294,10 @@
     <div class="card step" data-step="2">
       <h3>3. Family Details</h3>
       <p class="sub">Fill the rows that apply to you and leave the rest blank. A contact number is required for every person you add.
-        Only <b>one</b> family member can be added to the company insurance - tick <b>Add</b> for that person <button type="button" class="info-btn" title="Insurance details" onclick="showInsurance()">i</button></p>
+        <span id="mediNote"></span></p>
       <div class="table-wrap">
         <table class="fam">
-          <thead><tr><th style="width:40px">Sr.</th><th style="width:100px">Relationship</th><th>Name</th><th style="width:150px">Date of Birth</th><th style="width:140px">Contact No.</th><th>Email</th><th style="width:110px">Insurance</th></tr></thead>
+          <thead><tr><th style="width:40px">Sr.</th><th style="width:100px">Relationship</th><th>Name</th><th style="width:150px">Date of Birth</th><th style="width:140px">Contact No.</th><th>Email</th><th style="width:110px" class="medi-col">Mediclaim</th></tr></thead>
           <tbody id="familyBody"></tbody>
         </table>
       </div>
@@ -790,6 +796,7 @@
     buildTicks('genderTicks', cfg.genders);
     buildTicks('maritalTicks', cfg.maritalStatuses);
 
+    const mediMembers = (cfg.mediclaim || {}).MEMBERS || [];
     const famRow = ([k, l]) => {
       const child = /^child(\d)$/.exec(k);
       return '<tr' + (child ? ' data-child="' + child[1] + '"' : '') + '><td class="sr"></td><td class="rel">' + esc(l) +
@@ -798,9 +805,10 @@
         '<td data-label="Date of Birth"><input type="date" data-key="fam_' + k + '_dob"></td>' +
         '<td data-label="Contact No."><input type="tel" inputmode="numeric" data-key="fam_' + k + '_contact" placeholder="Mobile"></td>' +
         '<td data-label="Email"><input type="text" inputmode="email" data-key="fam_' + k + '_email" placeholder="Email ID or NA"></td>' +
-        '<td class="ins" data-label="Insurance"><label style="margin:0;display:inline-flex;gap:6px;align-items:center;font-weight:500">' +
-          '<input type="checkbox" data-key="fam_' + k + '_insurance"> Add</label>' +
-          '<button type="button" class="info-btn" title="Insurance details" onclick="showInsurance()">i</button></td></tr>';
+        (mediMembers.indexOf(k) > -1
+          ? '<td class="ins medi-col" data-label="Mediclaim"><label style="margin:0;display:inline-flex;gap:6px;align-items:center;font-weight:500">' +
+            '<input type="checkbox" data-key="fam_' + k + '_insurance"> Add</label></td></tr>'
+          : '<td class="ins medi-col medi-na"><span class="hint">-</span></td></tr>');
     };
     const lastChild = 'child' + (cfg.maxChildren || 4);
     $('familyBody').innerHTML = cfg.family.map(m => famRow(m) +
@@ -1011,7 +1019,7 @@
         if (name && !contact) bad('fam_' + k + '_contact', l + ' contact number is required.');
         else if (contact && !mobileOk(contact)) bad('fam_' + k + '_contact', l + ' contact number must be a valid 10-digit mobile.');
         if (contact && !name) bad('fam_' + k + '_name', l + ' name is required when a contact number is given.');
-        if (f['fam_' + k + '_insurance'] && !name) bad('fam_' + k + '_name', l + ': add the name to include them in insurance.');
+        if (f['fam_' + k + '_insurance'] && !name) bad('fam_' + k + '_name', l + ': add the name to include them in Mediclaim.');
         const fem = String(f['fam_' + k + '_email'] || '').trim();
         if (name && !fem) bad('fam_' + k + '_email', l + ' email is required - type NA if they have no email.');
         else if (fem && !/^na$/i.test(fem) && !EMAIL_RE.test(fem)) bad('fam_' + k + '_email', l + ' email is not valid (type NA if they have no email).');
@@ -1064,6 +1072,7 @@
 
   function goStep(i) {
     if (i < 0 || i > LAST_STEP) return;
+    updateMediclaim();
     currentStep = i;
     maxReached = Math.max(maxReached, i);
 
@@ -1146,12 +1155,21 @@
     const el = field('fam_child' + visibleChildren + '_name'); if (el) el.focus();
   }
 
-  // Only ONE family member can be in the company insurance: ticking one un-ticks the others.
-  document.addEventListener('change', e => {
-    const cb = e.target;
-    if (!cb.matches || !cb.matches('#familyBody input[data-key$="_insurance"]') || !cb.checked) return;
-    document.querySelectorAll('#familyBody input[data-key$="_insurance"]').forEach(x => { if (x !== cb) x.checked = false; });
-  });
+  // MEDICLAIM: married -> spouse + 2 children; single etc. -> column hidden, nothing ticked
+  function maritalValue() {
+    const t = document.querySelector('#maritalTicks input:checked');
+    return t ? t.value : '';
+  }
+  function updateMediclaim() {
+    const M = cfg.mediclaim || {}, ok = (M.ELIGIBLE_MARITAL || []).indexOf(maritalValue()) > -1;
+    const table = document.querySelector('table.fam');
+    if (table) table.classList.toggle('no-medi', !ok);
+    if (!ok) document.querySelectorAll('#familyBody input[data-key$="_insurance"]').forEach(x => { x.checked = false; });
+    if ($('mediNote')) $('mediNote').innerHTML = ok
+      ? 'Tick <b>Mediclaim</b> to add your spouse and up to 2 children to the company Mediclaim (cover ' + esc(M.COVER || '') + ').'
+      : '';
+  }
+  document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#maritalTicks')) updateMediclaim(); });
 
   function removeChildRow(c) {
     c = Number(c);
@@ -1182,9 +1200,13 @@
     close() { $('modal').classList.add('hidden'); $('modalBox').innerHTML = ''; if (Modal.onClose) { const f = Modal.onClose; Modal.onClose = null; f(); } }
   };
 
-  function showInsurance() {
-    Modal.open('<h3>🛡 Company Insurance</h3>' + (cfg.insuranceInfo || '<p>Details will be shared by HR.</p>') +
-      '<div style="text-align:right;margin-top:14px"><button onclick="Modal.close()">OK, got it</button></div>');
+  // Mediclaim details - shown only after the form is submitted (thank-you page)
+  function mediclaimSummary() {
+    const d = state.data || {};
+    if ((cfg.mediclaim.ELIGIBLE_MARITAL || []).indexOf(d.maritalStatus) < 0) return '';
+    const names = cfg.family.filter(([k]) => d['fam_' + k + '_insurance']).map(([k, l]) => esc(d['fam_' + k + '_name']) + ' (' + esc(l) + ')');
+    return '<div class="medi-box"><h4>🛡 Mediclaim</h4>' + (cfg.insuranceInfo || '') +
+      '<p><b>Family members added:</b> ' + (names.length ? names.join(', ') : 'None') + '</p></div>';
   }
 
   /* ---------------- ACCOUNT NUMBER CONFIRM ---------------- */
@@ -1744,6 +1766,7 @@
           'Your joining form was submitted' + on + '.<br>HR will now check your documents. If anything needs correction you will get an email. ' +
           'Once everything is verified, your training link and department SOPs will be sent to <b>' + emails + '</b>.<br>You can close this page now.';
     $('statusChecklistCard').classList.toggle('hidden', !isResubmit);
+    if (!isResubmit) $('statusText').innerHTML += mediclaimSummary();
 
     $('resubmitCard').classList.toggle('hidden', !isResubmit);
     if (isResubmit) {
