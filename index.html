@@ -222,6 +222,12 @@
   .addr-title { margin: 16px 0 6px; color: #2f6672; font-size: 15px; }
   .addr { padding: 10px 12px; border: 1px solid #dde6e8; border-radius: 10px; background: #fbfdfd; }
   button.small { padding: 6px 12px; font-size: 13px; }
+  .device { border: 1px solid #dde6e8; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; background: #fff; }
+  .device.on { border-color: #7fb0b8; background: #f6fbfb; }
+  .dev-tick { display: flex !important; font-weight: 600; font-size: 15px; margin: 0; }
+  .dev-body { margin-top: 8px; }
+  .link-btn { background: none; border: 0; color: #2f6672; padding: 4px 0; font-size: 13px; text-decoration: underline; cursor: pointer; }
+  code { background: #eef3f4; padding: 1px 5px; border-radius: 4px; }
   .medi-box { text-align: left; max-width: 620px; margin: 22px auto 0; padding: 14px 18px; border-radius: 12px;
     background: #eef6f7; border: 1px solid #cfe3e6; }
   .medi-box h4 { margin: 0 0 6px; color: #2f6672; }
@@ -376,9 +382,23 @@
       </div>
     </div>
 
-    <!-- 9 Documents -->
+    <!-- 9 Devices -->
     <div class="card step" data-step="8">
-      <h3>9. Document Submission</h3>
+      <h3>9. Company Devices</h3>
+      <p class="sub">Tick each device the company has given you and fill its details. Leave unticked if you don't have it.</p>
+      <div id="deviceList"></div>
+      <h4 class="addr-title">📞 Company Mobile Number(s)</h4>
+      <p class="sub" style="margin-top:0">Fill this if the company has given you a SIM / mobile number - even if you were not given a phone.</p>
+      <div class="grid">
+        <div><label>Company Mobile No. 1</label><input data-key="dev_sim1" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number"></div>
+        <div id="sim2Box" class="hidden"><label>Company Mobile No. 2</label><div style="display:flex;gap:6px"><input data-key="dev_sim2" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number"><button type="button" class="ghost" onclick="toggleSim2(false)" title="Remove">✕</button></div></div>
+      </div>
+      <button type="button" class="ghost small" id="sim2Btn" onclick="toggleSim2(true)" style="margin-top:8px">+ Add second number</button>
+    </div>
+
+    <!-- 10 Documents -->
+    <div class="card step" data-step="9">
+      <h3>10. Document Submission</h3>
       <p class="sub">Upload a PDF or a clear photo. <b>Max 500 KB per file</b> (passport photo &amp; live photo: 1 MB). Photos are reduced in size automatically; large PDFs must be compressed first. Fields marked * are required.</p>
       <div id="uploadList"></div>
       <div class="message" id="uploadMessage"></div>
@@ -393,9 +413,9 @@
       <p class="notice" style="margin-top:12px">All documents are submitted online - nothing needs to be brought to office. HR will check each document; if anything needs correction you will get an email to re-upload it. Your training link is sent once all documents are verified.</p>
     </div>
 
-    <!-- 10 Policy -->
-    <div class="card step" data-step="9">
-      <h3>10. Company Policy, Rules & Regulations</h3>
+    <!-- 11 Policy -->
+    <div class="card step" data-step="10">
+      <h3>11. Company Policy, Rules & Regulations</h3>
       <p class="sub" id="policyFor">Please read the full document before accepting.</p>
       <div id="policyBox"></div>
       <label class="tick" style="display:inline-flex;margin-top:14px" id="policyTickWrap">
@@ -403,9 +423,9 @@
       </label>
     </div>
 
-    <!-- 11 Declaration -->
-    <div class="card step declaration" data-step="10">
-      <h3>11. Employee Declaration</h3>
+    <!-- 12 Declaration -->
+    <div class="card step declaration" data-step="11">
+      <h3>12. Employee Declaration</h3>
       <div id="declarationText"></div>
       <div class="grid">
         <div><label>Employee Name</label><input id="declName" readonly></div>
@@ -504,7 +524,7 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbwiqjPD0dmrvKV96P2UdbkR8tGK2GNwmBPS8PmB7B8aBVaeHfYNQr3fcwo7lVeEtmP9/exec';   // only used by the hosted copy (index.html)
   const PREFILL_EMAIL = (new URLSearchParams(location.search).get('email') || '');
-  const STEP_TITLES = ['Joining', 'Personal', 'Family', 'Address', 'Emergency', 'Identification', 'Bank', 'Education', 'Documents', 'Policy', 'Declaration'];
+  const STEP_TITLES = ['Joining', 'Personal', 'Family', 'Address', 'Emergency', 'Identification', 'Bank', 'Education', 'Devices', 'Documents', 'Policy', 'Declaration'];
   const LAST_STEP = STEP_TITLES.length - 1;
 
   let token = '';
@@ -813,6 +833,7 @@
     buildTicks('genderTicks', cfg.genders);
     buildTicks('maritalTicks', cfg.maritalStatuses);
     buildAddressBlocks();
+    buildDevices();
 
     const mediMembers = (cfg.mediclaim || {}).MEMBERS || [];
     const famRow = ([k, l]) => {
@@ -902,6 +923,56 @@
 
   function companyEmail(e) {
     return (cfg.officeDomains || []).indexOf(String(e || '').toLowerCase().split('@')[1] || '') > -1;
+  }
+
+  /* ---------- Company devices ---------- */
+  const DEVICES = [
+    ['laptop', '💻 Laptop', 'Serial No.',
+     '<b>Sticker:</b> turn the laptop over - the serial is printed after <b>S/N</b> or <b>Serial No.</b><br>' +
+     '<b>Windows:</b> open <b>Command Prompt</b> and type <code>wmic bios get serialnumber</code> then Enter. (On newer Windows, open <b>PowerShell</b> and type <code>Get-CimInstance Win32_BIOS | Select SerialNumber</code>.)<br>' +
+     '<b>Mac:</b> Apple menu  → <b>About This Mac</b> → Serial number.'],
+    ['phone', '📱 Mobile Phone', 'IMEI / Serial No.',
+     '<b>Any phone:</b> dial <code>*#06#</code> - the IMEI number shows on screen.<br>' +
+     '<b>Android:</b> Settings → <b>About phone</b> → Serial number / IMEI.<br>' +
+     '<b>iPhone:</b> Settings → General → <b>About</b> → Serial Number / IMEI.'],
+    ['cpu', '🖥 CPU / Desktop', 'Serial No.',
+     '<b>Sticker:</b> on the side or back of the cabinet, after <b>S/N</b>.<br>' +
+     '<b>Windows:</b> open <b>Command Prompt</b> and type <code>wmic bios get serialnumber</code> then Enter.'],
+    ['monitor', '🖵 Monitor', 'Serial No.',
+     '<b>Sticker:</b> on the back of the monitor (sometimes under the stand), after <b>S/N</b>.<br>' +
+     'Or open the monitor\'s on-screen <b>Menu → Information</b>.'],
+    ['mouse', '🖱 Mouse', 'Serial No.',
+     '<b>Sticker:</b> under the mouse, after <b>S/N</b> (the long number near the barcode).']
+  ];
+  function buildDevices() {
+    $('deviceList').innerHTML = DEVICES.map(([k, l, sl]) =>
+      '<div class="device" data-dev="' + k + '">' +
+        '<label class="tick dev-tick"><input type="checkbox" data-key="dev_' + k + '_has"> ' + l + '</label>' +
+        '<div class="dev-body hidden"><div class="grid">' +
+          '<div><label class="req">Name / Brand</label><input data-key="dev_' + k + '_name" placeholder="e.g. ' + ({ laptop: 'Dell', phone: 'Samsung', cpu: 'HP', monitor: 'LG', mouse: 'Logitech' })[k] + '"></div>' +
+          '<div><label class="req">Model</label><input data-key="dev_' + k + '_model" placeholder="e.g. ' + ({ laptop: 'Latitude 3420', phone: 'Galaxy M14', cpu: 'ProDesk 400', monitor: '22MK400H', mouse: 'M90' })[k] + '"></div>' +
+          '<div class="full"><label class="req">' + sl + '</label><input data-key="dev_' + k + '_serial" style="text-transform:uppercase">' +
+            '<button type="button" class="link-btn" onclick="showSerialHelp(\'' + k + '\')">❓ How to find the ' + sl + '</button></div>' +
+        '</div></div></div>').join('');
+  }
+  function updateDevices() {
+    document.querySelectorAll('.device').forEach(d => {
+      const on = d.querySelector('input[type=checkbox]').checked;
+      d.querySelector('.dev-body').classList.toggle('hidden', !on);
+      d.classList.toggle('on', on);
+    });
+    const s2 = field('dev_sim2'); if (s2 && s2.value) toggleSim2(true, true);
+  }
+  document.addEventListener('change', e => { if (e.target.closest && e.target.closest('.device')) updateDevices(); });
+  function showSerialHelp(k) {
+    const d = DEVICES.find(x => x[0] === k);
+    Modal.open('<h3>How to find the ' + esc(d[2]) + ' - ' + d[1] + '</h3><p style="line-height:1.7">' + d[3] + '</p>' +
+      '<div style="text-align:right;margin-top:14px"><button onclick="Modal.close()">OK</button></div>');
+  }
+  function toggleSim2(on, keep) {
+    $('sim2Box').classList.toggle('hidden', !on);
+    $('sim2Btn').classList.toggle('hidden', on);
+    if (!on) field('dev_sim2').value = ''; else if (!keep) field('dev_sim2').focus();
   }
 
   // Resume etc. are not compulsory for existing employees
@@ -1050,8 +1121,8 @@
     ['street', 'Street / Road', false, 'e.g. M.G. Road'],
     ['area', 'Area / Locality', true, 'e.g. Andheri East'],
     ['landmark', 'Landmark', false, 'e.g. Near Metro Station'],
-    ['city', 'City / Town', true, 'e.g. Mumbai'],
     ['state', 'State', true, ''],
+    ['city', 'City / Town', true, 'e.g. Mumbai'],
     ['pin', 'PIN Code', true, '6 digits']
   ];
   const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh',
@@ -1141,6 +1212,10 @@
       if (f.mobile && !mobileOk(f.mobile)) bad('mobile', 'Enter a valid 10-digit mobile number.');
     }
     if (i === 2) {
+      if (f.maritalStatus === 'Married') {
+        if (!f.fam_spouse_name) bad('fam_spouse_name', 'You are married - Spouse name is required.');
+        if (!f.fam_spouse_dob) bad('fam_spouse_dob', 'You are married - Spouse date of birth is required.');
+      }
       cfg.family.forEach(([k, l]) => {
         const name = f['fam_' + k + '_name'], contact = f['fam_' + k + '_contact'];
         const fnErr = fullNameError(name, l);
@@ -1180,11 +1255,24 @@
       if (f.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(f.ifsc)) bad('ifsc', 'IFSC format should be like SBIN0001234.');
     }
     if (i === 8) {
+      DEVICES.forEach(([k, l, sl]) => {
+        if (!f['dev_' + k + '_has']) return;
+        const name = l.replace(/^\S+\s/, '');
+        if (!f['dev_' + k + '_name']) bad('dev_' + k + '_name', name + ': name / brand is required.');
+        if (!f['dev_' + k + '_model']) bad('dev_' + k + '_model', name + ': model is required.');
+        if (!f['dev_' + k + '_serial']) bad('dev_' + k + '_serial', name + ': ' + sl + ' is required.');
+      });
+      ['dev_sim1', 'dev_sim2'].forEach((k, n) => {
+        if (f[k] && !mobileOk(f[k])) bad(k, 'Company mobile no. ' + (n + 1) + ' must be a valid 10-digit number.');
+      });
+      if (f.dev_sim1 && f.dev_sim2 && f.dev_sim1 === f.dev_sim2) bad('dev_sim2', 'The two company mobile numbers are the same.');
+    }
+    if (i === 9) {
       cfg.uploadDocs.filter(d => docReq(d) && !(state.docs[d.key] || []).length)
         .forEach(d => errs.push('Please upload: ' + d.label));
     }
-    if (i === 9 && !$('policyAccept').checked) errs.push('Please read and accept the company policy.');
-    if (i === 10) {
+    if (i === 10 && !$('policyAccept').checked) errs.push('Please read and accept the company policy.');
+    if (i === 11) {
       if (!hasSignature) errs.push('Please sign inside the signature box.');
       if (!$('declAccept').checked) errs.push('Please tick "I agree to the above declaration".');
       if (!captchaOk) errs.push('Please solve the verification question correctly.');
@@ -1203,6 +1291,7 @@
   function goStep(i) {
     if (i < 0 || i > LAST_STEP) return;
     updateMediclaim();
+    updateDevices();
     currentStep = i;
     maxReached = Math.max(maxReached, i);
 
@@ -1219,8 +1308,8 @@
     $('submitBtn').classList.toggle('hidden', i !== LAST_STEP);
     msg('formMessage', '');
 
-    if (i === 8) renderUploads();
-    if (i === 9) renderPolicy();
+    if (i === 9) renderUploads();
+    if (i === 10) renderPolicy();
     if (i === LAST_STEP) { $('declName').value = field('name').value.trim(); setTimeout(initSignature, 30); if (!captchaId) loadCaptcha(); }
     updateSubmitState();
     window.scrollTo(0, 0);
@@ -1294,6 +1383,14 @@
     const M = cfg.mediclaim || {}, ok = (M.ELIGIBLE_MARITAL || []).indexOf(maritalValue()) > -1;
     const table = document.querySelector('table.fam');
     if (table) table.classList.toggle('no-medi', !ok);
+    // married -> spouse row is compulsory (red *)
+    const sp = document.querySelector('[data-key="fam_spouse_name"]');
+    const rel = sp && sp.closest('tr').querySelector('td.rel');
+    if (rel) {
+      let star = rel.querySelector('.req-star');
+      if (!star) { star = document.createElement('span'); star.className = 'req-star'; star.style.color = '#c0392b'; star.textContent = ' *'; rel.appendChild(star); }
+      star.style.display = maritalValue() === 'Married' ? '' : 'none';
+    }
     if (!ok) document.querySelectorAll('#familyBody input[data-key$="_insurance"]').forEach(x => { x.checked = false; });
     if ($('mediNote')) $('mediNote').innerHTML = ok
       ? 'Tick <b>Mediclaim</b> to add your spouse and up to 2 children to the company Mediclaim (cover ' + esc(M.COVER || '') + ').'
