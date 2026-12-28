@@ -227,6 +227,8 @@
   .device.on { border-color: #7fb0b8; background: #f6fbfb; }
   .dev-tick { display: flex !important; font-weight: 600; font-size: 15px; margin: 0; }
   .dev-body { margin-top: 8px; }
+  .serial-pic { background: #f6fbfb; border: 1px solid #dde6e8; border-radius: 10px; padding: 8px; }
+  .serial-pic svg { width: 100%; height: auto; display: block; font-family: Arial, sans-serif; }
   .link-btn { background: none; border: 0; color: #2f6672; padding: 4px 0; font-size: 13px; text-decoration: underline; cursor: pointer; }
   code { background: #eef3f4; padding: 1px 5px; border-radius: 4px; }
   .medi-box { text-align: left; max-width: 620px; margin: 22px auto 0; padding: 14px 18px; border-radius: 12px;
@@ -395,6 +397,11 @@
         <div id="sim2Box" class="hidden"><label>Company Mobile No. 2</label><div style="display:flex;gap:6px"><input data-key="dev_sim2" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number"><button type="button" class="ghost" onclick="toggleSim2(false)" title="Remove">✕</button></div></div>
       </div>
       <button type="button" class="ghost small" id="sim2Btn" onclick="toggleSim2(true)" style="margin-top:8px">+ Add second number</button>
+      <div id="extBox" class="hidden">
+        <h4 class="addr-title">☎ Extension No.</h4>
+        <div class="grid"><div><label>Extension No. <span class="hint">(if you have one)</span></label>
+          <input data-key="extNo" inputmode="numeric" maxlength="3" placeholder="3 digits, e.g. 215"><div class="hint">Your desk phone extension. Leave blank if you don't have one.</div></div></div>
+      </div>
     </div>
 
     <!-- 10 Documents -->
@@ -937,31 +944,19 @@
 
   /* ---------- Company devices ---------- */
   const DEVICES = [
-    ['laptop', '💻 Laptop', 'Serial No.',
-     '<b>Sticker:</b> turn the laptop over - the serial is printed after <b>S/N</b> or <b>Serial No.</b><br>' +
-     '<b>Windows:</b> open <b>Command Prompt</b> and type <code>wmic bios get serialnumber</code> then Enter. (On newer Windows, open <b>PowerShell</b> and type <code>Get-CimInstance Win32_BIOS | Select SerialNumber</code>.)<br>' +
-     '<b>Mac:</b> Apple menu  → <b>About This Mac</b> → Serial number.'],
-    ['phone', '📱 Mobile Phone', 'IMEI / Serial No.',
-     '<b>Any phone:</b> dial <code>*#06#</code> - the IMEI number shows on screen.<br>' +
-     '<b>Android:</b> Settings → <b>About phone</b> → Serial number / IMEI.<br>' +
-     '<b>iPhone:</b> Settings → General → <b>About</b> → Serial Number / IMEI.'],
-    ['cpu', '🖥 CPU / Desktop', 'Serial No.',
-     '<b>Sticker:</b> on the side or back of the cabinet, after <b>S/N</b>.<br>' +
-     '<b>Windows:</b> open <b>Command Prompt</b> and type <code>wmic bios get serialnumber</code> then Enter.'],
-    ['monitor', '🖵 Monitor', 'Serial No.',
-     '<b>Sticker:</b> on the back of the monitor (sometimes under the stand), after <b>S/N</b>.<br>' +
-     'Or open the monitor\'s on-screen <b>Menu → Information</b>.'],
-    ['mouse', '🖱 Mouse', 'Serial No.',
-     '<b>Sticker:</b> under the mouse, after <b>S/N</b> (the long number near the barcode).']
+    ['laptop', '💻 Laptop', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.'],
+    ['phone', '📱 Mobile Phone', 'IMEI No.', 'Dial <b>*#06#</b> - type the IMEI number shown.'],
+    ['cpu', '🖥 CPU / Desktop', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.'],
+    ['monitor', '🖵 Monitor', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.'],
+    ['mouse', '🖱 Mouse', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.']
   ];
   function buildDevices() {
     $('deviceList').innerHTML = DEVICES.map(([k, l, sl]) =>
       '<div class="device" data-dev="' + k + '">' +
         '<label class="tick dev-tick"><input type="checkbox" data-key="dev_' + k + '_has"> ' + l + '</label>' +
         '<div class="dev-body hidden"><div class="grid">' +
-          '<div><label class="req">Name / Brand</label><input data-key="dev_' + k + '_name" placeholder="e.g. ' + ({ laptop: 'Dell', phone: 'Samsung', cpu: 'HP', monitor: 'LG', mouse: 'Logitech' })[k] + '"></div>' +
-          '<div><label class="req">Model</label><input data-key="dev_' + k + '_model" placeholder="e.g. ' + ({ laptop: 'Latitude 3420', phone: 'Galaxy M14', cpu: 'ProDesk 400', monitor: '22MK400H', mouse: 'M90' })[k] + '"></div>' +
-          '<div class="full"><label class="req">' + sl + '</label><input data-key="dev_' + k + '_serial" style="text-transform:uppercase">' +
+          '<div><label class="req">Model Name</label><input data-key="dev_' + k + '_name" placeholder="e.g. ' + ({ laptop: 'Dell Latitude 3420', phone: 'Samsung Galaxy M14', cpu: 'HP ProDesk 400', monitor: 'LG 22MK400H', mouse: 'Logitech M90' })[k] + '"></div>' +
+          '<div><label class="req">' + sl + '</label><input data-key="dev_' + k + '_serial" style="text-transform:uppercase">' +
             '<button type="button" class="link-btn" onclick="showSerialHelp(\'' + k + '\')">❓ How to find the ' + sl + '</button></div>' +
         '</div></div></div>').join('');
   }
@@ -972,12 +967,63 @@
       d.classList.toggle('on', on);
     });
     const s2 = field('dev_sim2'); if (s2 && s2.value) toggleSim2(true, true);
+    const existing = $('empType') && $('empType').value === cfg.empType.EXISTING;
+    $('extBox').classList.toggle('hidden', !existing);
+    if (!existing && field('extNo')) field('extNo').value = '';
   }
   document.addEventListener('change', e => { if (e.target.closest && e.target.closest('.device')) updateDevices(); });
+  // Example pictures showing WHERE the serial number is
+  const HL = 'fill="none" stroke="#e53935" stroke-width="3"';
+  const ARROW = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#e53935" stroke-width="3" marker-end="url(#ah)"/>';
+  const DEFS = '<defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e53935"/></marker></defs>';
+  const STICKER = (x, y, w, sn) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="46" rx="4" fill="#fff" stroke="#9aa5a8"/>' +
+    '<text x="' + (x + 8) + '" y="' + (y + 16) + '" font-size="10" fill="#555">Model: XYZ-1234</text>' +
+    '<text x="' + (x + 8) + '" y="' + (y + 32) + '" font-size="12" font-weight="700" fill="#111">S/N: ' + sn + '</text>' +
+    '<g fill="#333">' + Array.from({ length: 22 }, (_, i) => '<rect x="' + (x + 8 + i * ((w - 16) / 22)) + '" y="' + (y + 37) + '" width="' + (i % 3 ? 1.5 : 3) + '" height="6"/>').join('') + '</g>';
+  const SERIAL_SVG = {
+    laptop: '<svg viewBox="0 0 340 210" xmlns="http://www.w3.org/2000/svg">' + DEFS +
+      '<text x="170" y="16" text-anchor="middle" font-size="12" fill="#2f6672" font-weight="700">Turn the laptop over (bottom side)</text>' +
+      '<rect x="30" y="28" width="280" height="170" rx="16" fill="#cfd8dc" stroke="#78909c" stroke-width="2"/>' +
+      '<circle cx="55" cy="52" r="5" fill="#90a4ae"/><circle cx="285" cy="52" r="5" fill="#90a4ae"/><circle cx="55" cy="174" r="5" fill="#90a4ae"/><circle cx="285" cy="174" r="5" fill="#90a4ae"/>' +
+      '<g fill="#b0bec5">' + Array.from({ length: 9 }, (_, i) => '<rect x="' + (90 + i * 18) + '" y="50" width="10" height="34" rx="3"/>').join('') + '</g>' +
+      STICKER(100, 118, 140, '5CG1234XYZ') + '<rect x="96" y="114" width="148" height="54" rx="6" ' + HL + '/></svg>',
+    phone: '<svg viewBox="0 0 340 230" xmlns="http://www.w3.org/2000/svg">' + DEFS +
+      '<text x="90" y="16" text-anchor="middle" font-size="12" fill="#2f6672" font-weight="700">1. Open the dialer</text>' +
+      '<rect x="40" y="24" width="100" height="196" rx="16" fill="#263238"/><rect x="47" y="38" width="86" height="168" rx="6" fill="#fff"/>' +
+      '<text x="90" y="64" text-anchor="middle" font-size="18" font-weight="700" fill="#111">*#06#</text>' +
+      '<g font-size="11" fill="#555" text-anchor="middle">' + ['1 2 3', '4 5 6', '7 8 9', '* 0 #'].map((r, i) => '<text x="90" y="' + (92 + i * 22) + '">' + r + '</text>').join('') + '</g>' +
+      '<circle cx="90" cy="190" r="9" fill="#43a047"/>' +
+      ARROW(150, 120, 186, 120) +
+      '<text x="255" y="16" text-anchor="middle" font-size="12" fill="#2f6672" font-weight="700">2. IMEI shows on screen</text>' +
+      '<rect x="205" y="24" width="100" height="196" rx="16" fill="#263238"/><rect x="212" y="38" width="86" height="168" rx="6" fill="#fff"/>' +
+      '<text x="255" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#111">IMEI</text>' +
+      '<text x="255" y="108" text-anchor="middle" font-size="10" fill="#111">35 209110</text><text x="255" y="122" text-anchor="middle" font-size="10" fill="#111">123456 7</text>' +
+      '<rect x="216" y="78" width="78" height="52" rx="6" ' + HL + '/>' +
+      '<text x="255" y="160" text-anchor="middle" font-size="9" fill="#777">or Settings →</text><text x="255" y="172" text-anchor="middle" font-size="9" fill="#777">About phone</text></svg>',
+    cpu: '<svg viewBox="0 0 340 220" xmlns="http://www.w3.org/2000/svg">' + DEFS +
+      '<text x="170" y="16" text-anchor="middle" font-size="12" fill="#2f6672" font-weight="700">Side or back of the CPU cabinet</text>' +
+      '<rect x="70" y="26" width="120" height="186" rx="8" fill="#37474f"/><rect x="82" y="40" width="96" height="14" rx="3" fill="#546e7a"/>' +
+      '<circle cx="130" cy="74" r="7" fill="#90a4ae"/><g fill="#455a64">' + Array.from({ length: 6 }, (_, i) => '<rect x="86" y="' + (100 + i * 9) + '" width="88" height="4"/>').join('') + '</g>' +
+      STICKER(96, 160, 140, 'INA12345XY') + '<rect x="92" y="156" width="148" height="54" rx="6" ' + HL + '/>' +
+      ARROW(290, 120, 245, 170) + '<text x="292" y="112" font-size="11" fill="#e53935" font-weight="700">S/N here</text></svg>',
+    monitor: '<svg viewBox="0 0 340 220" xmlns="http://www.w3.org/2000/svg">' + DEFS +
+      '<text x="170" y="16" text-anchor="middle" font-size="12" fill="#2f6672" font-weight="700">Back of the monitor</text>' +
+      '<rect x="30" y="26" width="280" height="150" rx="10" fill="#cfd8dc" stroke="#78909c" stroke-width="2"/>' +
+      '<rect x="145" y="176" width="50" height="24" fill="#90a4ae"/><rect x="110" y="198" width="120" height="10" rx="4" fill="#78909c"/>' +
+      '<rect x="140" y="50" width="60" height="50" rx="6" fill="#b0bec5"/>' +
+      STICKER(170, 115, 130, '204NTAB1234') + '<rect x="166" y="111" width="138" height="54" rx="6" ' + HL + '/></svg>',
+    mouse: '<svg viewBox="0 0 340 220" xmlns="http://www.w3.org/2000/svg">' + DEFS +
+      '<text x="170" y="16" text-anchor="middle" font-size="12" fill="#2f6672" font-weight="700">Turn the mouse over (bottom side)</text>' +
+      '<rect x="110" y="26" width="120" height="186" rx="60" fill="#cfd8dc" stroke="#78909c" stroke-width="2"/>' +
+      '<circle cx="170" cy="70" r="10" fill="#e57373"/>' +
+      STICKER(115, 120, 110, '2045LZ0AB1') + '<rect x="111" y="116" width="118" height="54" rx="6" ' + HL + '/></svg>'
+  };
   function showSerialHelp(k) {
     const d = DEVICES.find(x => x[0] === k);
-    Modal.open('<h3>How to find the ' + esc(d[2]) + ' - ' + d[1] + '</h3><p style="line-height:1.7">' + d[3] + '</p>' +
-      '<div style="text-align:right;margin-top:14px"><button onclick="Modal.close()">OK</button></div>');
+    Modal.open('<h3>Where is the ' + esc(d[2]) + '? - ' + d[1] + '</h3>' +
+      '<div class="serial-pic">' + SERIAL_SVG[k] + '</div>' +
+      '<p class="hint" style="text-align:center;margin-top:6px">' + d[3] + '</p>' +
+      '<div style="text-align:right;margin-top:10px"><button onclick="Modal.close()">OK</button></div>');
   }
   function toggleSim2(on, keep) {
     $('sim2Box').classList.toggle('hidden', !on);
@@ -1270,13 +1316,13 @@
       DEVICES.forEach(([k, l, sl]) => {
         if (!f['dev_' + k + '_has']) return;
         const name = l.replace(/^\S+\s/, '');
-        if (!f['dev_' + k + '_name']) bad('dev_' + k + '_name', name + ': name / brand is required.');
-        if (!f['dev_' + k + '_model']) bad('dev_' + k + '_model', name + ': model is required.');
+        if (!f['dev_' + k + '_name']) bad('dev_' + k + '_name', name + ': model name is required.');
         if (!f['dev_' + k + '_serial']) bad('dev_' + k + '_serial', name + ': ' + sl + ' is required.');
       });
       ['dev_sim1', 'dev_sim2'].forEach((k, n) => {
         if (f[k] && !mobileOk(f[k])) bad(k, 'Company mobile no. ' + (n + 1) + ' must be a valid 10-digit number.');
       });
+      if (f.extNo && !/^\d{3}$/.test(f.extNo)) bad('extNo', 'Extension No. must be exactly 3 digits (or leave it blank).');
       if (f.dev_sim1 && f.dev_sim2 && f.dev_sim1 === f.dev_sim2) bad('dev_sim2', 'The two company mobile numbers are the same.');
     }
     if (i === 9) {
