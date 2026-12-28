@@ -228,6 +228,7 @@
   .dev-tick { display: flex !important; font-weight: 600; font-size: 15px; margin: 0; }
   .dev-body { margin-top: 8px; }
   .serial-pic { background: #f6fbfb; border: 1px solid #dde6e8; border-radius: 10px; padding: 8px; }
+  .serial-steps { margin-top: 10px; padding: 10px 12px; background: #fff8e6; border: 1px solid #f0dfae; border-radius: 10px; font-size: 13.5px; line-height: 1.7; }
   .serial-pic svg { width: 100%; height: auto; display: block; font-family: Arial, sans-serif; }
   .link-btn { background: none; border: 0; color: #2f6672; padding: 4px 0; font-size: 13px; text-decoration: underline; cursor: pointer; }
   code { background: #eef3f4; padding: 1px 5px; border-radius: 4px; }
@@ -944,18 +945,29 @@
 
   /* ---------- Company devices ---------- */
   const DEVICES = [
-    ['laptop', '💻 Laptop', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.'],
-    ['phone', '📱 Mobile Phone', 'IMEI No.', 'Dial <b>*#06#</b> - type the IMEI number shown.'],
-    ['cpu', '🖥 CPU / Desktop', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.'],
-    ['monitor', '🖵 Monitor', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.'],
-    ['mouse', '🖱 Mouse', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.']
+    ['laptop', '💻 Laptop', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.',
+     '<b>Windows 11 / 10:</b> Start → <b>Settings</b> → <b>System</b> → <b>About</b> → look for <b>Serial number</b> (on many laptops it is shown at the top under the laptop name).<br>' +
+     '<b>Or:</b> search <b>cmd</b> in Start → open <b>Command Prompt</b> → type <code>wmic bios get serialnumber</code> → press Enter.<br>' +
+     '<b>Mac:</b> Apple menu  → <b>About This Mac</b> → Serial number.'],
+    ['phone', '📱 Mobile Phone', 'IMEI No.', 'Dial <b>*#06#</b> - type the IMEI number shown.',
+     '<b>Android:</b> <b>Settings</b> → <b>About phone</b> → <b>IMEI</b> (on some phones: About phone → Status → IMEI).<br>' +
+     '<b>iPhone:</b> <b>Settings</b> → <b>General</b> → <b>About</b> → scroll to <b>IMEI</b>.<br>' +
+     'Dual-SIM phones show IMEI 1 and IMEI 2 - type <b>IMEI 1</b>.'],
+    ['cpu', '🖥 CPU / Desktop', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.',
+     '<b>Windows 11 / 10:</b> Start → <b>Settings</b> → <b>System</b> → <b>About</b> → <b>Serial number</b>.<br>' +
+     '<b>Or:</b> search <b>cmd</b> in Start → open <b>Command Prompt</b> → type <code>wmic bios get serialnumber</code> → press Enter.'],
+    ['monitor', '🖵 Monitor', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.',
+     'Press the <b>Menu</b> button on the monitor (usually under or behind the front edge) → <b>Information</b> / <b>Support</b> → <b>Serial No.</b>'],
+    ['mouse', '🖱 Mouse', 'Serial No.', 'Type the number written after <b>S/N</b> on the sticker.',
+     'A mouse has no settings screen - the serial is only on the sticker underneath. If the sticker is missing, type <b>NA</b>.']
   ];
   function buildDevices() {
     $('deviceList').innerHTML = DEVICES.map(([k, l, sl]) =>
       '<div class="device" data-dev="' + k + '">' +
         '<label class="tick dev-tick"><input type="checkbox" data-key="dev_' + k + '_has"> ' + l + '</label>' +
         '<div class="dev-body hidden"><div class="grid">' +
-          '<div><label class="req">Model Name</label><input data-key="dev_' + k + '_name" placeholder="e.g. ' + ({ laptop: 'Dell Latitude 3420', phone: 'Samsung Galaxy M14', cpu: 'HP ProDesk 400', monitor: 'LG 22MK400H', mouse: 'Logitech M90' })[k] + '"></div>' +
+          '<div><label class="req">Name / Brand</label><input data-key="dev_' + k + '_name" placeholder="e.g. ' + ({ laptop: 'Dell', phone: 'Samsung', cpu: 'HP', monitor: 'LG', mouse: 'Logitech' })[k] + '"></div>' +
+          '<div><label class="req">Model Name</label><input data-key="dev_' + k + '_model" placeholder="e.g. ' + ({ laptop: 'Latitude 3420', phone: 'Galaxy M14', cpu: 'ProDesk 400', monitor: '22MK400H', mouse: 'M90' })[k] + '"></div>' +
           '<div><label class="req">' + sl + '</label><input data-key="dev_' + k + '_serial" style="text-transform:uppercase">' +
             '<button type="button" class="link-btn" onclick="showSerialHelp(\'' + k + '\')">❓ How to find the ' + sl + '</button></div>' +
         '</div></div></div>').join('');
@@ -1023,6 +1035,7 @@
     Modal.open('<h3>Where is the ' + esc(d[2]) + '? - ' + d[1] + '</h3>' +
       '<div class="serial-pic">' + SERIAL_SVG[k] + '</div>' +
       '<p class="hint" style="text-align:center;margin-top:6px">' + d[3] + '</p>' +
+      '<div class="serial-steps"><b>Or find it in Settings:</b><br>' + d[4] + '</div>' +
       '<div style="text-align:right;margin-top:10px"><button onclick="Modal.close()">OK</button></div>');
   }
   function toggleSim2(on, keep) {
@@ -1316,7 +1329,8 @@
       DEVICES.forEach(([k, l, sl]) => {
         if (!f['dev_' + k + '_has']) return;
         const name = l.replace(/^\S+\s/, '');
-        if (!f['dev_' + k + '_name']) bad('dev_' + k + '_name', name + ': model name is required.');
+        if (!f['dev_' + k + '_name']) bad('dev_' + k + '_name', name + ': name / brand is required.');
+        if (!f['dev_' + k + '_model']) bad('dev_' + k + '_model', name + ': model name is required.');
         if (!f['dev_' + k + '_serial']) bad('dev_' + k + '_serial', name + ': ' + sl + ' is required.');
       });
       ['dev_sim1', 'dev_sim2'].forEach((k, n) => {
