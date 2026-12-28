@@ -228,6 +228,9 @@
   .dev-tick { display: flex !important; font-weight: 600; font-size: 15px; margin: 0; }
   .dev-body { margin-top: 8px; }
   .serial-pic { background: #f6fbfb; border: 1px solid #dde6e8; border-radius: 10px; padding: 8px; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #9fbfc4; border-top-color: #2f6672; border-radius: 50%;
+    animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 4px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .serial-steps { margin-top: 10px; padding: 10px 12px; background: #fff8e6; border: 1px solid #f0dfae; border-radius: 10px; font-size: 13.5px; line-height: 1.7; }
   .serial-pic svg { width: 100%; height: auto; display: block; font-family: Arial, sans-serif; }
   .link-btn { background: none; border: 0; color: #2f6672; padding: 4px 0; font-size: 13px; text-decoration: underline; cursor: pointer; }
@@ -316,7 +319,7 @@
     <!-- 3 Family -->
     <div class="card step" data-step="2">
       <h3>3. Family Details</h3>
-      <p class="sub">Fill the rows that apply to you and leave the rest blank. A contact number is required for every person you add.
+      <p class="sub">Add <b>at least 3 family members</b> (married: your spouse + 2 more). Fill the rows that apply to you and leave the rest blank. A contact number is required for every person you add.
         <span id="mediNote"></span></p>
       <div class="table-wrap">
         <table class="fam">
@@ -598,6 +601,13 @@
     goStep(0);
 
     $('personalEmail').addEventListener('change', () => startSession(false));
+    // load the saved form as soon as a full email is typed (no need to press Enter)
+    let emailTimer = null;
+    $('personalEmail').addEventListener('input', () => {
+      clearTimeout(emailTimer);
+      const v = $('personalEmail').value.trim();
+      if (EMAIL_RE.test(v) && /\.[a-z]{2,}$/i.test(v)) emailTimer = setTimeout(() => startSession(false), 900);
+    });
     $('personalEmail').addEventListener('keydown', e => { if (e.key === 'Enter') startSession(true); });
 
     if (PREFILL_EMAIL) {
@@ -708,7 +718,7 @@
     if (token) return;   // session already started; changes are saved with the form
 
     sessionBusy = true;
-    msg('emailMessage', 'Saving…');
+    msg('emailMessage', ''); $('emailMessage').innerHTML = '<span class="spin"></span> Checking for your saved form…';
     try {
       const res = await run('startJoiningSession', office, personal);   // quiet - no dialog
       sessionKey = key;
@@ -747,7 +757,8 @@
       msg('emailMessage', 'Your saved draft has been loaded.', 'ok');
     } else {
       fillEmpty(s.data);                      // keep anything already typed
-      msg('emailMessage', 'Please fill in your details below.');
+      const hadDraft = !!(s.data && (s.data.name || s.lastSavedAt));
+      msg('emailMessage', hadDraft ? 'Your saved draft was loaded ✓ - continue where you left off.' : 'Please fill in your details below.', hadDraft ? 'ok' : '');
     }
     refreshEmpType();
 
@@ -869,7 +880,7 @@
         '<button type="button" class="ghost" onclick="addChild()">+ Add child</button> <span class="hint" id="childHint"></span></td></tr>' : '') +
       (m[0] === 'other2' ? '<tr class="child-add" id="otherAddRow"><td></td><td colspan="6">' +
         '<button type="button" class="ghost" onclick="toggleOther2(true)">+ Add another relative</button></td></tr>' : '')).join('');
-    ['fam_other1_relation', 'fam_other2_relation'].forEach(k => setChoiceOptions(k, cfg.otherRelations || []));
+    ['fam_other1_relation', 'fam_other2_relation'].forEach(k => setChoiceOptions(k, cfg.otherRelations || [], true));
     toggleOther2(false, true);
 
     $('accountNo').addEventListener('input', checkAccountMatch);
@@ -897,13 +908,13 @@
     renderUploads();
   }
 
-  function setChoiceOptions(key, options) {
+  function setChoiceOptions(key, options, noOther) {
     const el = document.querySelector('#formSection [data-key="' + key + '"]');
     const other = document.querySelector('#formSection [data-other-for="' + key + '"]');
     if (!el) return;
     const unique = Array.from(new Set((options || []).map(x => String(x || '').trim()).filter(Boolean)));
     el.dataset.choice = '1';
-    el.innerHTML = '<option value="">Select</option>' + unique.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') + '<option value="Other">Other</option>';
+    el.innerHTML = '<option value="">Select</option>' + unique.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') + (noOther ? '' : '<option value="Other">Other</option>');
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     el.addEventListener('change', () => {
@@ -1135,6 +1146,7 @@
         setChoiceValue(el, v);
       } else {
         el.value = v;
+        if (/Address_state$/.test(el.dataset.key)) refreshCities(el.dataset.key.replace('_state', ''), '');
       }
     });
     $('declName').value = data.name || '';
@@ -1206,12 +1218,57 @@
         '<div><label' + (req ? ' class="req"' : '') + '>' + l + '</label>' +
         (k === 'state'
           ? '<select data-key="' + p + '_state"><option value="">Select State</option>' + STATES.map(x => '<option>' + x + '</option>').join('') + '</select>'
+          : k === 'city'
+          ? '<select data-key="' + p + '_city"><option value="">Select State first</option></select><input class="choice-other hidden" data-other-for="' + p + '_city" placeholder="Type city / town">'
           : '<input data-key="' + p + '_' + k + '" placeholder="' + ph + '"' + (k === 'pin' ? ' inputmode="numeric" maxlength="6"' : '') + '>') +
         '</div>').join('') + '</div>';
+      refreshCities(p, '');
     });
   }
+  // Cities per state - most common first (Other -> type)
+  const CITIES = {
+    'Maharashtra': ['Mumbai', 'Pune', 'Thane', 'Navi Mumbai', 'Bhiwandi', 'Kalyan', 'Dombivli', 'Mira-Bhayandar', 'Vasai-Virar', 'Panvel', 'Ulhasnagar', 'Ambernath', 'Badlapur', 'Palghar', 'Nashik', 'Nagpur', 'Aurangabad (Chhatrapati Sambhajinagar)', 'Solapur', 'Kolhapur', 'Sangli', 'Satara', 'Ahmednagar', 'Jalgaon', 'Amravati', 'Nanded', 'Latur', 'Ratnagiri'],
+    'Gujarat': ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Vapi', 'Valsad', 'Umbergaon', 'Navsari', 'Bharuch', 'Ankleshwar', 'Gandhinagar', 'Anand', 'Jamnagar', 'Bhavnagar', 'Junagadh', 'Mehsana', 'Morbi', 'Gandhidham', 'Bhuj'],
+    'Delhi': ['New Delhi', 'Delhi'],
+    'Karnataka': ['Bengaluru', 'Mysuru', 'Mangaluru', 'Hubballi', 'Dharwad', 'Belagavi', 'Kalaburagi', 'Davanagere', 'Ballari', 'Shivamogga', 'Tumakuru', 'Udupi'],
+    'Tamil Nadu': ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli', 'Salem', 'Tiruppur', 'Erode', 'Vellore', 'Tirunelveli', 'Thoothukudi', 'Hosur'],
+    'Telangana': ['Hyderabad', 'Secunderabad', 'Warangal', 'Karimnagar', 'Nizamabad', 'Khammam'],
+    'Andhra Pradesh': ['Visakhapatnam', 'Vijayawada', 'Guntur', 'Nellore', 'Tirupati', 'Kurnool', 'Kakinada', 'Rajahmundry', 'Anantapur'],
+    'Kerala': ['Kochi', 'Thiruvananthapuram', 'Kozhikode', 'Thrissur', 'Kollam', 'Kannur', 'Alappuzha', 'Palakkad', 'Kottayam', 'Malappuram'],
+    'West Bengal': ['Kolkata', 'Howrah', 'Durgapur', 'Asansol', 'Siliguri', 'Bardhaman', 'Kharagpur', 'Haldia'],
+    'Uttar Pradesh': ['Lucknow', 'Noida', 'Ghaziabad', 'Greater Noida', 'Kanpur', 'Agra', 'Varanasi', 'Prayagraj', 'Meerut', 'Bareilly', 'Aligarh', 'Moradabad', 'Gorakhpur', 'Jhansi', 'Mathura'],
+    'Rajasthan': ['Jaipur', 'Jodhpur', 'Udaipur', 'Kota', 'Ajmer', 'Bikaner', 'Bhilwara', 'Alwar', 'Sikar'],
+    'Madhya Pradesh': ['Indore', 'Bhopal', 'Jabalpur', 'Gwalior', 'Ujjain', 'Sagar', 'Ratlam', 'Dewas', 'Satna'],
+    'Haryana': ['Gurugram', 'Faridabad', 'Panipat', 'Ambala', 'Sonipat', 'Karnal', 'Hisar', 'Rohtak', 'Panchkula'],
+    'Punjab': ['Ludhiana', 'Amritsar', 'Jalandhar', 'Mohali', 'Patiala', 'Bathinda'],
+    'Chandigarh': ['Chandigarh'],
+    'Bihar': ['Patna', 'Gaya', 'Bhagalpur', 'Muzaffarpur', 'Darbhanga', 'Purnia'],
+    'Jharkhand': ['Ranchi', 'Jamshedpur', 'Dhanbad', 'Bokaro', 'Hazaribagh'],
+    'Odisha': ['Bhubaneswar', 'Cuttack', 'Rourkela', 'Berhampur', 'Sambalpur', 'Puri'],
+    'Chhattisgarh': ['Raipur', 'Bhilai', 'Bilaspur', 'Korba', 'Durg'],
+    'Assam': ['Guwahati', 'Silchar', 'Dibrugarh', 'Jorhat', 'Nagaon', 'Tezpur'],
+    'Goa': ['Panaji', 'Margao', 'Vasco da Gama', 'Mapusa', 'Ponda'],
+    'Uttarakhand': ['Dehradun', 'Haridwar', 'Roorkee', 'Haldwani', 'Rudrapur', 'Rishikesh'],
+    'Himachal Pradesh': ['Shimla', 'Solan', 'Mandi', 'Dharamshala', 'Baddi', 'Kullu'],
+    'Jammu and Kashmir': ['Srinagar', 'Jammu', 'Anantnag', 'Baramulla'],
+    'Dadra and Nagar Haveli and Daman and Diu': ['Daman', 'Silvassa', 'Diu'],
+    'Puducherry': ['Puducherry', 'Karaikal'],
+    'Tripura': ['Agartala'], 'Meghalaya': ['Shillong'], 'Manipur': ['Imphal'], 'Nagaland': ['Kohima', 'Dimapur'],
+    'Mizoram': ['Aizawl'], 'Sikkim': ['Gangtok'], 'Arunachal Pradesh': ['Itanagar'], 'Ladakh': ['Leh', 'Kargil'],
+    'Andaman and Nicobar Islands': ['Port Blair'], 'Lakshadweep': ['Kavaratti']
+  };
+  function refreshCities(p, keep) {
+    const el = field(p + '_city'); if (!el) return;
+    if (keep === undefined) keep = choiceValue(el);
+    const st = (field(p + '_state') || {}).value || '';
+    setChoiceOptions(p + '_city', CITIES[st] || []);
+    el.options[0].textContent = st ? 'Select City' : 'Select State first';
+    el.disabled = !st || ($('sameAddress') && $('sameAddress').checked && p === 'permanentAddress');
+    setChoiceValue(el, keep);
+  }
+
   function joinAddress(p) {
-    const g = k => { const el = field(p + '_' + k); return el ? el.value.trim().replace(/\s+/g, ' ') : ''; };
+    const g = k => { const el = field(p + '_' + k); return el ? (el.dataset.choice ? choiceValue(el) : el.value).trim().replace(/\s+/g, ' ') : ''; };
     const lm = g('landmark');
     return [g('house'), g('street'), g('area'), lm ? 'Near ' + lm : '', g('city'), g('state') + (g('pin') ? ' - ' + g('pin') : '')].filter(Boolean).join(', ');
   }
@@ -1222,22 +1279,26 @@
     const same = $('sameAddress').checked;
     ADDR_PARTS.forEach(([k]) => {
       const c = field('currentAddress_' + k), per = field('permanentAddress_' + k);
+      if (k === 'city') return;
       if (same) per.value = c.value;
       per.disabled = same;
     });
+    refreshCities('permanentAddress', same ? choiceValue(field('currentAddress_city')) : undefined);
     syncAddresses();
   }
   document.addEventListener('input', e => {
     const k = e.target.dataset && e.target.dataset.key;
-    if (k && /^currentAddress_/.test(k) && $('sameAddress').checked) field(k.replace('currentAddress', 'permanentAddress')).value = e.target.value;
+    if (e.target.dataset && /^currentAddress_city$/.test(e.target.dataset.otherFor || '') && $('sameAddress').checked) copyAddress();
+    if (k && /^currentAddress_/.test(k) && k !== 'currentAddress_city' && $('sameAddress').checked) field(k.replace('currentAddress', 'permanentAddress')).value = e.target.value;
     if (k && /_pin$/.test(k)) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
     if (k && /Address_/.test(k)) syncAddresses();
     if (e.target.classList) e.target.classList.remove('invalid');
   });
   document.addEventListener('change', e => {
     const k = e.target.dataset && e.target.dataset.key;
+    if (k && /Address_state$/.test(k)) refreshCities(k.replace('_state', ''), '');
     if (k && /Address_/.test(k)) {
-      if (/^currentAddress_/.test(k) && $('sameAddress').checked) field(k.replace('currentAddress', 'permanentAddress')).value = e.target.value;
+      if (/^currentAddress_/.test(k) && $('sameAddress').checked) copyAddress();
       syncAddresses();
     }
   });
@@ -1282,6 +1343,9 @@
       if (f.mobile && !mobileOk(f.mobile)) bad('mobile', 'Enter a valid 10-digit mobile number.');
     }
     if (i === 2) {
+      const famCount = cfg.family.filter(([k]) => String(f['fam_' + k + '_name'] || '').trim()).length;
+      if (famCount < 3) errs.push('Please add at least 3 family members (you added ' + famCount + ')' +
+        (f.maritalStatus === 'Married' ? ' - your spouse and 2 more.' : '.'));
       if (f.maritalStatus === 'Married') {
         if (!f.fam_spouse_name) bad('fam_spouse_name', 'You are married - Spouse name is required.');
         if (!f.fam_spouse_dob) bad('fam_spouse_dob', 'You are married - Spouse date of birth is required.');
@@ -1303,6 +1367,7 @@
     const addrCheck = (p, l) => ADDR_PARTS.forEach(([k, pl, req]) => {
       const v = String(f[p + '_' + k] || '').trim();
       if (req && !v) bad(p + '_' + k, l + ': ' + pl + ' is required.');
+      if (k === 'city' && field(p + '_city').value === 'Other' && !v) bad(p + '_city', l + ': type the city / town.');
       if (k === 'pin' && v && !/^[1-9]\d{5}$/.test(v)) bad(p + '_pin', l + ': PIN code must be 6 digits.');
     });
     if (i === 3) { addrCheck('currentAddress', 'Current address'); addrCheck('permanentAddress', 'Permanent address'); }
@@ -1336,6 +1401,7 @@
       ['dev_sim1', 'dev_sim2'].forEach((k, n) => {
         if (f[k] && !mobileOk(f[k])) bad(k, 'Company mobile no. ' + (n + 1) + ' must be a valid 10-digit number.');
       });
+      if (f.dev_phone_has && !f.dev_sim1) bad('dev_sim1', 'You have a company phone - enter its number in Company Mobile No. 1.');
       if (f.extNo && !/^\d{3}$/.test(f.extNo)) bad('extNo', 'Extension No. must be exactly 3 digits (or leave it blank).');
       if (f.dev_sim1 && f.dev_sim2 && f.dev_sim1 === f.dev_sim2) bad('dev_sim2', 'The two company mobile numbers are the same.');
     }
