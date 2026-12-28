@@ -319,7 +319,7 @@
     <!-- 3 Family -->
     <div class="card step" data-step="2">
       <h3>3. Family Details</h3>
-      <p class="sub">Add <b>at least 3 family members</b> (married: your spouse + 2 more). Fill the rows that apply to you and leave the rest blank. A contact number is required for every person you add.
+      <p class="sub">Add <b>at least 3 family members</b> (married: your spouse + 2 more). Fill the rows that apply to you and leave the rest blank. A contact number is required for every adult you add (optional for children).
         <span id="mediNote"></span></p>
       <div class="table-wrap">
         <table class="fam">
@@ -703,6 +703,10 @@
     if (badOffice) {
       badOffice.classList.add('invalid');
       return msg('emailMessage', 'Office email "' + badOffice.value.trim() + '" is not valid - correct it or remove it.', 'err');
+    }
+    if (personal && EMAIL_RE.test(personal) && companyEmail(personal)) {
+      $('personalEmail').classList.add('invalid');
+      return msg('emailMessage', 'Personal email cannot be a company email - use your own Gmail etc. and put the company email in Official Email.', 'err');
     }
     if (personal && !EMAIL_RE.test(personal)) {
       $('personalEmail').classList.add('invalid');
@@ -1200,7 +1204,7 @@
   /* ---------- Addresses: one box per part ---------- */
   const ADDR_PARTS = [
     ['house', 'Flat / House No. & Building', true, 'e.g. B-12, Shanti Apartments'],
-    ['street', 'Street / Road', false, 'e.g. M.G. Road'],
+    ['street', 'Street / Road', true, 'e.g. M.G. Road'],
     ['area', 'Area / Locality', true, 'e.g. Andheri East'],
     ['landmark', 'Landmark', false, 'e.g. Near Metro Station'],
     ['state', 'State', true, ''],
@@ -1324,6 +1328,7 @@
     if (i === 0) {
       if (!f.personalEmail) bad('personalEmail', 'Personal email is compulsory.');
       else if (!EMAIL_RE.test(f.personalEmail)) bad('personalEmail', 'Enter a valid personal email.');
+      else if (companyEmail(f.personalEmail)) bad('personalEmail', 'Personal email cannot be a company email (@' + cfg.officeDomains.join(' / @') + ') - put that in Official Email.');
       if (f.sharedEmail && !EMAIL_RE.test(f.sharedEmail)) bad('sharedEmail', 'Shared email is not valid.');
       else if (f.sharedEmail && !companyEmail(f.sharedEmail)) bad('sharedEmail', 'Shared email must be a company email (@' + cfg.officeDomains.join(' or @') + ').');
       officeInputs().forEach(inp => {
@@ -1355,7 +1360,7 @@
         const fnErr = fullNameError(name, l);
         if (name && fnErr) bad('fam_' + k + '_name', fnErr);
         if (name && /^other/.test(k) && !f['fam_' + k + '_relation']) bad('fam_' + k + '_relation', l + ': select the relationship (Uncle, Aunty ...).');
-        if (name && !contact) bad('fam_' + k + '_contact', l + ' contact number is required.');
+        if (name && !contact && !/^child/.test(k)) bad('fam_' + k + '_contact', l + ' contact number is required.');
         else if (contact && !mobileOk(contact)) bad('fam_' + k + '_contact', l + ' contact number must be a valid 10-digit mobile.');
         if (contact && !name) bad('fam_' + k + '_name', l + ' name is required when a contact number is given.');
         if (f['fam_' + k + '_insurance'] && !name) bad('fam_' + k + '_name', l + ': add the name to include them in Mediclaim.');
