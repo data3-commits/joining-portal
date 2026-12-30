@@ -319,7 +319,7 @@
     <!-- 3 Family -->
     <div class="card step" data-step="2">
       <h3>3. Family Details</h3>
-      <p class="sub">Add <b>at least 3 family members</b> (married: your spouse + 2 more). Fill the rows that apply to you and leave the rest blank. A contact number is required for every adult you add (optional for children).
+      <p class="sub">Add <b>at least 2 family members</b> (married: your spouse + 1 more). Fill the rows that apply to you and leave the rest blank. A contact number is required for every adult you add (optional for children).
         <span id="mediNote"></span></p>
       <div class="table-wrap">
         <table class="fam">
@@ -1349,8 +1349,8 @@
     }
     if (i === 2) {
       const famCount = cfg.family.filter(([k]) => String(f['fam_' + k + '_name'] || '').trim()).length;
-      if (famCount < 3) errs.push('Please add at least 3 family members (you added ' + famCount + ')' +
-        (f.maritalStatus === 'Married' ? ' - your spouse and 2 more.' : '.'));
+      if (famCount < 2) errs.push('Please add at least 2 family members (you added ' + famCount + ')' +
+        (f.maritalStatus === 'Married' ? ' - your spouse and 1 more.' : '.'));
       if (f.maritalStatus === 'Married') {
         if (!f.fam_spouse_name) bad('fam_spouse_name', 'You are married - Spouse name is required.');
         if (!f.fam_spouse_dob) bad('fam_spouse_dob', 'You are married - Spouse date of birth is required.');
